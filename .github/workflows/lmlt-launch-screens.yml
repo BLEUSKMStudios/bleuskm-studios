@@ -1,0 +1,37 @@
+# Screenshots of the Love Me Like This casting popup as it will look after the
+# 9 AM CT public opening. Read-only: loads the live site with the browser clock
+# at 9:05 AM CT, switches on the "open" flags in the browser only, and blocks
+# every submission. Runs on a push whose commit message contains [lmlt-screens].
+name: LMLT launch screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - claude/project-thread-a60nsn
+    paths:
+      - ".github/workflows/lmlt-launch-screens.yml"
+      - ".github/scripts/lmlt-launch-screens.cjs"
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[lmlt-screens]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          cd "$RUNNER_TEMP" && npm init -y >/dev/null && npm i playwright@1.63.0 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+      - name: Capture
+        run: NODE_PATH="$RUNNER_TEMP/node_modules" OUT="$RUNNER_TEMP/shots" node .github/scripts/lmlt-launch-screens.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lmlt-launch-screens
+          path: ${{ runner.temp }}/shots
+          retention-days: 3
