@@ -1,0 +1,100 @@
+{
+ "after-desktop": {
+  "castingFinalHandCard": 0,
+  "prod-all": [
+   {
+    "name": "THE FINAL HAND",
+    "badge": "Casting Closed",
+    "label": "COMING SOON",
+    "btn": "View Casting Update →"
+   },
+   {
+    "name": "LOVE ME LIKE THIS",
+    "badge": "Now Casting",
+    "label": "2026",
+    "btn": "Apply Now →"
+   },
+   {
+    "name": "OVERSTOOD",
+    "badge": "Opens Soon",
+    "label": "2026",
+    "btn": "Get Notified When Casting Opens"
+   }
+  ],
+  "prod-casting": [
+   {
+    "name": "LOVE ME LIKE THIS",
+    "badge": "Now Casting",
+    "label": "2026",
+    "btn": "Apply Now →"
+   }
+  ],
+  "prod-casting-closed": [
+   {
+    "name": "THE FINAL HAND",
+    "badge": "Casting Closed",
+    "label": "COMING SOON",
+    "btn": "View Casting Update →"
+   }
+  ],
+  "prod-preproduction": [],
+  "home": {
+   "badge": "Now Casting",
+   "label": "Now Casting"
+  },
+  "lmlt": {
+   "hero": "Now Casting",
+   "status": "Now Casting"
+  },
+  "applyOpensModal": true
+ },
+ "after-mobile": {
+  "castingFinalHandCard": 0,
+  "prod-all": [
+   {
+    "name": "THE FINAL HAND",
+    "badge": "Casting Closed",
+    "label": "COMING SOON",
+    "btn": "View Casting Update →"
+   },
+   {
+    "name": "LOVE ME LIKE THIS",
+    "badge": "Now Casting",
+    "label": "2026",
+    "btn": "Apply Now →"
+   },
+   {
+    "name": "OVERSTOOD",
+    "badge": "Opens Soon",
+    "label": "2026",
+    "btn": "Get Notified When Casting Opens"
+   }
+  ],
+  "prod-casting": [
+   {
+    "name": "LOVE ME LIKE THIS",
+    "badge": "Now Casting",
+    "label": "2026",
+    "btn": "Apply Now →"
+   }
+  ],
+  "prod-casting-closed": [
+   {
+    "name": "THE FINAL HAND",
+    "badge": "Casting Closed",
+    "label": "COMING SOON",
+    "btn": "View Casting Update →"
+   }
+  ],
+  "prod-preproduction": [],
+  "home": {
+   "badge": "Now Casting",
+   "label": "Now Casting"
+  },
+  "lmlt": {
+   "hero": "Now Casting",
+   "status": "Now Casting"
+  },
+  "applyOpensModal": true
+ }
+}
