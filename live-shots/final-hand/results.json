@@ -1,0 +1,264 @@
+{
+ "after-desktop": {
+  "lightbox": [
+   {
+    "i": 1,
+    "thumb": "photo-1.jpg",
+    "opened": true,
+    "lightbox": "photo-1.jpg",
+    "match": true
+   },
+   {
+    "i": 2,
+    "thumb": "photo-2.jpg",
+    "opened": true,
+    "lightbox": "photo-2.jpg",
+    "match": true
+   },
+   {
+    "i": 3,
+    "thumb": "photo-3.jpg",
+    "opened": true,
+    "lightbox": "photo-3.jpg",
+    "match": true
+   },
+   {
+    "i": 4,
+    "thumb": "photo-4.jpg",
+    "opened": true,
+    "lightbox": "photo-4.jpg",
+    "match": true
+   },
+   {
+    "i": 5,
+    "thumb": "photo-6.jpg",
+    "opened": true,
+    "lightbox": "photo-6.jpg",
+    "match": true
+   },
+   {
+    "i": 6,
+    "thumb": "photo-7.jpg",
+    "opened": true,
+    "lightbox": "photo-7.jpg",
+    "match": true
+   },
+   {
+    "i": 7,
+    "thumb": "photo-8.jpg",
+    "opened": true,
+    "lightbox": "photo-8.jpg",
+    "match": true
+   },
+   {
+    "i": 8,
+    "thumb": "photo-9.jpg",
+    "opened": true,
+    "lightbox": "photo-9.jpg",
+    "match": true
+   },
+   {
+    "i": 9,
+    "thumb": "photo-10.jpg",
+    "opened": true,
+    "lightbox": "photo-10.jpg",
+    "match": true
+   },
+   {
+    "i": 10,
+    "thumb": "photo-11.jpg",
+    "opened": true,
+    "lightbox": "photo-11.jpg",
+    "match": true
+   }
+  ],
+  "filmsPoster": {
+   "src": "https://www.bleuskm.com/images/the-final-hand-poster-9.png",
+   "w": 1080,
+   "h": 1350,
+   "ok": true,
+   "box": [
+    659,
+    824
+   ]
+  },
+  "myProd": [
+   {
+    "src": "/images/the-final-hand-poster-9.png",
+    "ok": true
+   },
+   {
+    "src": "/images/the-final-hand-poster-9.png",
+    "ok": true
+   }
+  ],
+  "text": {
+   "honingsfield": 0,
+   "honigsfeld": 4,
+   "fabiola": false,
+   "toby": false,
+   "day1": 0
+  },
+  "producers": [
+   "PRODUCED BY Producer CEION SCOTT Producer CARMEN REEVES Production Company GIRLSNIGHTOUT PRODUCTIONS"
+  ],
+  "post": [
+   "POST PRODUCTION Editor ZARIA LASHAE Colorist / Edit ARNEZZ ARCHIE — AMAVISUALSS Composer ANDREW MEEHAN"
+  ],
+  "navSeq": [
+   "photo-1.jpg",
+   "photo-2.jpg",
+   "photo-3.jpg",
+   "photo-4.jpg",
+   "photo-6.jpg",
+   "photo-7.jpg",
+   "photo-8.jpg",
+   "photo-9.jpg",
+   "photo-10.jpg",
+   "photo-11.jpg"
+  ],
+  "navButtons": [
+   [
+    116,
+    146,
+    1440
+   ],
+   [
+    1294,
+    1324,
+    1440
+   ]
+  ]
+ },
+ "after-mobile": {
+  "lightbox": [
+   {
+    "i": 1,
+    "thumb": "photo-1.jpg",
+    "opened": true,
+    "lightbox": "photo-1.jpg",
+    "match": true
+   },
+   {
+    "i": 2,
+    "thumb": "photo-2.jpg",
+    "opened": true,
+    "lightbox": "photo-2.jpg",
+    "match": true
+   },
+   {
+    "i": 3,
+    "thumb": "photo-3.jpg",
+    "opened": true,
+    "lightbox": "photo-3.jpg",
+    "match": true
+   },
+   {
+    "i": 4,
+    "thumb": "photo-4.jpg",
+    "opened": true,
+    "lightbox": "photo-4.jpg",
+    "match": true
+   },
+   {
+    "i": 5,
+    "thumb": "photo-6.jpg",
+    "opened": true,
+    "lightbox": "photo-6.jpg",
+    "match": true
+   },
+   {
+    "i": 6,
+    "thumb": "photo-7.jpg",
+    "opened": true,
+    "lightbox": "photo-7.jpg",
+    "match": true
+   },
+   {
+    "i": 7,
+    "thumb": "photo-8.jpg",
+    "opened": true,
+    "lightbox": "photo-8.jpg",
+    "match": true
+   },
+   {
+    "i": 8,
+    "thumb": "photo-9.jpg",
+    "opened": true,
+    "lightbox": "photo-9.jpg",
+    "match": true
+   },
+   {
+    "i": 9,
+    "thumb": "photo-10.jpg",
+    "opened": true,
+    "lightbox": "photo-10.jpg",
+    "match": true
+   },
+   {
+    "i": 10,
+    "thumb": "photo-11.jpg",
+    "opened": true,
+    "lightbox": "photo-11.jpg",
+    "match": true
+   }
+  ],
+  "filmsPoster": {
+   "src": "https://www.bleuskm.com/images/the-final-hand-poster-9.png",
+   "w": 1080,
+   "h": 1350,
+   "ok": true,
+   "box": [
+    134,
+    172
+   ]
+  },
+  "myProd": [
+   {
+    "src": "/images/the-final-hand-poster-9.png",
+    "ok": true
+   },
+   {
+    "src": "/images/the-final-hand-poster-9.png",
+    "ok": true
+   }
+  ],
+  "text": {
+   "honingsfield": 0,
+   "honigsfeld": 4,
+   "fabiola": false,
+   "toby": false,
+   "day1": 0
+  },
+  "producers": [
+   "PRODUCED BY Producer CEION SCOTT Producer CARMEN REEVES Production Company GIRLSNIGHTOUT PRODUCTIONS"
+  ],
+  "post": [
+   "POST PRODUCTION Editor ZARIA LASHAE Colorist / Edit ARNEZZ ARCHIE — AMAVISUALSS Composer ANDREW MEEHAN"
+  ],
+  "navSeq": [
+   "photo-1.jpg",
+   "photo-2.jpg",
+   "photo-3.jpg",
+   "photo-4.jpg",
+   "photo-6.jpg",
+   "photo-7.jpg",
+   "photo-8.jpg",
+   "photo-9.jpg",
+   "photo-10.jpg",
+   "photo-11.jpg"
+  ],
+  "navButtons": [
+   [
+    20,
+    50,
+    390
+   ],
+   [
+    340,
+    370,
+    390
+   ]
+  ]
+ }
+}
