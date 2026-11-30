@@ -212,6 +212,8 @@
       .back-to-films{padding:50px 20px 0}
       .end-title{font-size:2.8rem}
       .film-end{padding:80px 24px}
+      .lightbox-nav{width:100%;left:0}
+      .lb-btn{background:rgba(8,8,8,0.55);color:rgba(234,223,207,0.75)}
     }
     @media(max-width:480px){
       .hero-content{padding:0 20px calc(60px + env(safe-area-inset-bottom))}
@@ -359,9 +361,7 @@
     <h2 class="section-heading">Behind the Film</h2>
   </div>
 
-  <!-- ── DAY 2 ── -->
   <div class="gallery-day">
-    <span class="gallery-day-label">Day 1</span>
 
     <!-- Row 1: 2 portrait -->
     <div class="gallery-grid g-2col" style="margin-bottom:12px">
@@ -405,7 +405,7 @@
           </div>
         </div>
       </div>
-      <div class="gal-item square" data-index="5" onclick="openLightbox(this)">
+      <div class="gal-item square" data-index="4" onclick="openLightbox(this)">
         <img src="/images/final-hand-bts/photo-6.jpg" alt="Behind the scenes — The Final Hand" loading="lazy">
         <div class="gal-overlay">
           <div style="display:flex;justify-content:space-between;align-items:flex-end;width:100%">
@@ -417,7 +417,7 @@
 
     <!-- Row 4: wide + portrait -->
     <div class="gallery-grid g-2col-wide" style="margin-bottom:12px">
-      <div class="gal-item landscape" data-index="6" onclick="openLightbox(this)">
+      <div class="gal-item landscape" data-index="5" onclick="openLightbox(this)">
         <img src="/images/final-hand-bts/photo-7.jpg" alt="Behind the scenes — The Final Hand" loading="lazy">
         <div class="gal-overlay">
           <div style="display:flex;justify-content:space-between;align-items:flex-end;width:100%">
@@ -425,7 +425,7 @@
           </div>
         </div>
       </div>
-      <div class="gal-item portrait" data-index="7" onclick="openLightbox(this)">
+      <div class="gal-item portrait" data-index="6" onclick="openLightbox(this)">
         <img src="/images/final-hand-bts/photo-8.jpg" alt="Behind the scenes — The Final Hand" loading="lazy">
         <div class="gal-overlay">
           <div style="display:flex;justify-content:space-between;align-items:flex-end;width:100%">
@@ -437,7 +437,7 @@
 
     <!-- Row 5: 3 portrait -->
     <div class="gallery-grid g-3col" style="margin-bottom:12px">
-      <div class="gal-item portrait" data-index="8" onclick="openLightbox(this)">
+      <div class="gal-item portrait" data-index="7" onclick="openLightbox(this)">
         <img src="/images/final-hand-bts/photo-9.jpg" alt="Behind the scenes" loading="lazy">
         <div class="gal-overlay">
           <div style="display:flex;justify-content:space-between;align-items:flex-end;width:100%">
@@ -445,7 +445,7 @@
           </div>
         </div>
       </div>
-      <div class="gal-item portrait" data-index="9" onclick="openLightbox(this)">
+      <div class="gal-item portrait" data-index="8" onclick="openLightbox(this)">
         <img src="/images/final-hand-bts/photo-10.jpg" alt="Behind the scenes" loading="lazy">
         <div class="gal-overlay">
           <div style="display:flex;justify-content:space-between;align-items:flex-end;width:100%">
@@ -453,7 +453,7 @@
           </div>
         </div>
       </div>
-      <div class="gal-item portrait" data-index="10" onclick="openLightbox(this)">
+      <div class="gal-item portrait" data-index="9" onclick="openLightbox(this)">
         <img src="/images/final-hand-bts/photo-11.jpg" alt="Behind the scenes" loading="lazy">
         <div class="gal-overlay">
           <div style="display:flex;justify-content:space-between;align-items:flex-end;width:100%">
@@ -501,7 +501,7 @@
     </div>
     <div class="cast-member">
       <span class="cast-role">Supporting &mdash; The Stranger</span>
-      <span class="cast-actor">Robert Honingsfield</span>
+      <span class="cast-actor">Robert Honigsfeld</span>
     </div>
     <div class="cast-member">
       <span class="cast-role">The Bartender / Waitress</span>
@@ -509,7 +509,7 @@
     </div>
     <div class="cast-member">
       <span class="cast-role">Table Patrons</span>
-      <span class="cast-actor">Trevor Overton<br>Robert Honingsfield<br>Fred Reyna</span>
+      <span class="cast-actor">Trevor Overton<br>Robert Honigsfeld<br>Fred Reyna</span>
     </div>
     <div class="cast-member">
       <span class="cast-role">Sisters</span>
@@ -563,10 +563,6 @@
     <!-- Produced by -->
     <div class="credits-dept">
       <span class="dept-label">Produced by</span>
-      <div class="credit-row">
-        <span class="credit-role">Producer</span>
-        <span class="credit-name">Fabiola Torres</span>
-      </div>
       <div class="credit-row">
         <span class="credit-role">Producer</span>
         <span class="credit-name">Ceion Scott</span>
@@ -652,7 +648,7 @@
       <span class="dept-label">Post Production</span>
       <div class="credit-row">
         <span class="credit-role">Editor</span>
-        <span class="credit-name">Toby Dull</span>
+        <span class="credit-name">Zaria Lashae</span>
       </div>
       <div class="credit-row">
         <span class="credit-role">Colorist / Edit</span>
@@ -690,7 +686,7 @@
       </div>
       <div class="credit-row">
         <span class="credit-role">The Stranger (Supporting)</span>
-        <span class="credit-name">Robert Honingsfield</span>
+        <span class="credit-name">Robert Honigsfeld</span>
       </div>
       <div class="credit-row">
         <span class="credit-role">The Bartender / Waitress</span>
@@ -698,7 +694,7 @@
       </div>
       <div class="credit-row">
         <span class="credit-role">Table Patrons</span>
-        <span class="credit-name">Trevor Overton &middot; Robert Honingsfield &middot; Fred Reyna</span>
+        <span class="credit-name">Trevor Overton &middot; Robert Honigsfeld &middot; Fred Reyna</span>
       </div>
       <div class="credit-row">
         <span class="credit-role">Sisters</span>
@@ -793,7 +789,10 @@ var galleryItems = Array.from(document.querySelectorAll('.gal-item'));
 var currentLbIndex = 0;
 
 function openLightbox(el){
-  var idx = parseInt(el.getAttribute('data-index'));
+  // Use the thumbnail's position in the gallery, so the lightbox always
+  // shows the photo that was clicked (the old data-index numbers skipped 4).
+  var idx = galleryItems.indexOf(el);
+  if(idx < 0) return;
   currentLbIndex = idx;
   showLightboxFrame(idx);
   document.getElementById('lightbox').classList.add('open');
@@ -831,6 +830,18 @@ function lbNav(dir){
   if(next >= galleryItems.length) next = 0;
   showLightboxFrame(next);
 }
+
+// Swipe left/right on phones to move between photos
+var lbTouchX = null;
+document.getElementById('lightbox').addEventListener('touchstart', function(e){
+  lbTouchX = e.touches.length === 1 ? e.touches[0].clientX : null;
+}, {passive:true});
+document.getElementById('lightbox').addEventListener('touchend', function(e){
+  if(lbTouchX === null) return;
+  var dx = e.changedTouches[0].clientX - lbTouchX;
+  lbTouchX = null;
+  if(Math.abs(dx) > 50) lbNav(dx < 0 ? 1 : -1);
+}, {passive:true});
 
 document.addEventListener('keydown', function(e){
   var lb = document.getElementById('lightbox');
