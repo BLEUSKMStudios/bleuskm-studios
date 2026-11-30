@@ -21,6 +21,8 @@ async function prep(page) {
       if (call && call.found) {
         call.open = true; call.early_access = false; call.access_opens_at = null;
         (call.roles || []).forEach((r) => { r.open = true; });
+        // Preview of proposed wording only (the live text is not changed).
+        if (process.env.PREVIEW_INSTRUCTIONS && call.slug === 'love-me-like-this') call.instructions = process.env.PREVIEW_INSTRUCTIONS;
         const slug = JSON.parse(req.postData() || '{}').p_slug;
         summary[slug] = { roles: (call.roles || []).map((r) => r.name), deadline: call.deadline, opens_at: call.opens_at };
       }
