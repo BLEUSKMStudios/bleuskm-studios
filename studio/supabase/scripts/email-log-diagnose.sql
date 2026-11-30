@@ -17,6 +17,8 @@ select 'recent casting_messages: ' || coalesce(string_agg(status || ' / ' || coa
   from (select status, error from public.casting_messages order by sent_at desc limit 5) m;
 select 'sender identities: ' || string_agg(key || ' brevo_verified=' || brevo_verified, ', ' order by key) from public.email_identities;
 select 'website crew/newsletter mirrors received by Studio OS: ' || count(*) from public.intake_submissions where submission_key like 'web:%';
+select 'public tables the service role cannot write: ' || count(*) from pg_tables
+ where schemaname = 'public' and not has_table_privilege('service_role', format('public.%I', tablename), 'INSERT');
 select 'TEST applicants found: ' || count(*) from public.casting_applications where full_name ilike 'TEST Studio OS Live Check%';
 
 begin;
