@@ -20,6 +20,7 @@ on:
     paths:
       - ".github/workflows/studio-intake-check.yml"
       - "studio/supabase/scripts/intake-check.sql"
+      - "studio/supabase/scripts/lmlt-audit.sql"
 
 permissions:
   contents: read
@@ -75,3 +76,5 @@ jobs:
             | sed -E 's/^psql:[^ ]+ NOTICE:  //' | tee "$RUNNER_TEMP/intake.txt"
           grep -q '^FAILURES: 0$' "$RUNNER_TEMP/intake.txt"
           grep -q '^PASS test rolled back, no test record left$' "$RUNNER_TEMP/intake.txt"
+      - name: Love Me Like This settings (read-only)
+        run: psql "$LIVE_DB_URL" -X -q -v ON_ERROR_STOP=1 -f studio/supabase/scripts/lmlt-audit.sql
