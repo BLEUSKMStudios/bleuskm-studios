@@ -37,4 +37,5 @@ jobs:
           echo "::add-mask::$url"
           echo "LIVE_DB_URL=$url" >> "$GITHUB_ENV"
       - name: Diagnose (read-only, rolled back)
-        run: psql "$LIVE_DB_URL" -X -q -At -v ON_ERROR_STOP=1 -f studio/supabase/scripts/email-log-diagnose.sql 2>&1 | sed -E 's/^psql:[^ ]+ NOTICE:  //'
+        run: |
+          psql "$LIVE_DB_URL" -X -q -At -v ON_ERROR_STOP=1 -f studio/supabase/scripts/email-log-diagnose.sql 2>&1 | sed -E 's/^psql:[^ ]+ NOTICE:  //'

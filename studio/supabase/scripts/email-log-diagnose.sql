@@ -14,7 +14,7 @@ select 'constraints: ' || string_agg(conname || '=' || pg_get_constraintdef(oid)
 select 'triggers: ' || string_agg(tgname, ',') from pg_trigger where tgrelid = 'public.comm_messages'::regclass and not tgisinternal;
 select 'comm_messages rows by status: ' || coalesce(string_agg(status || '=' || n, ', '), 'none') from (select status, count(*) n from public.comm_messages group by 1) s;
 select 'recent casting_messages: ' || coalesce(string_agg(status || ' / ' || coalesce(left(error, 120), '-'), ' || '), 'none')
-  from (select status, error from public.casting_messages order by created_at desc limit 5) m;
+  from (select status, error from public.casting_messages order by sent_at desc limit 5) m;
 select 'sender identities: ' || string_agg(key || ' brevo_verified=' || brevo_verified, ', ' order by key) from public.email_identities;
 select 'website crew/newsletter mirrors received by Studio OS: ' || count(*) from public.intake_submissions where submission_key like 'web:%';
 select 'TEST applicants found: ' || count(*) from public.casting_applications where full_name ilike 'TEST Studio OS Live Check%';
