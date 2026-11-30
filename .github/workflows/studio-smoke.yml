@@ -31,11 +31,12 @@ jobs:
       SB: https://diuexvyahrpmujkctlzl.supabase.co
     steps:
       - uses: actions/checkout@v4
-      - name: Wait for the new website deploy (/dashboard now redirects to Studio OS)
+      - name: Wait for the new website deploy (the old /dashboard is gone)
         run: |
+          echo "Website served by: $(curl -sI "$SITE/" | grep -i -E '^(server|x-vercel-id|x-github-request-id):' | cut -d: -f1 | tr '\n' ' ')"
           for i in $(seq 1 60); do
-            loc=$(curl -s -o /dev/null -w '%{redirect_url}' "$SITE/dashboard")
-            case "$loc" in *bleuskm-studio-os.vercel.app*) echo "New website deploy is live."; exit 0;; esac
+            out=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$SITE/dashboard")
+            case "$out" in *bleuskm-studio-os.vercel.app*|404*) echo "New website deploy is live (/dashboard: ${out%% *})."; exit 0;; esac
             sleep 15
           done
           echo "::error::The new website deploy did not appear within 15 minutes"; exit 1
