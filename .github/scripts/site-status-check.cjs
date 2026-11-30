@@ -25,10 +25,11 @@ const R = {};
         await p.evaluate((t) => showSection(t), tab); await p.waitForTimeout(900);
         const sec = p.locator('#section-' + tab);
         r['prod-' + tab] = await sec.locator('.project-card').evaluateAll((cs) => cs.map((c) => ({ name: (c.querySelector('.project-name') || {}).textContent, badge: ((c.querySelector('.preprod-badge,.casting-now-badge,.soon-badge') || {}).textContent || '').trim(), label: (c.querySelector('.project-year') || {}).textContent, btn: ((c.querySelector('.card-action-btn') || {}).textContent || '').trim() })).slice(0, 3));
-        await p.locator('#productions-nav').scrollIntoViewIfNeeded();
-        await p.evaluate(() => window.scrollTo(0, document.getElementById('productions-nav').getBoundingClientRect().top + scrollY - 70));
-        await p.waitForTimeout(500);
-        await p.screenshot({ path: `${OUT}/prod-${tab}-${key}.png` });
+        await p.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; });
+        await sec.evaluate((el) => el.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; }));
+        await p.waitForTimeout(800);
+        const box = await sec.boundingBox();
+        await sec.screenshot({ path: `${OUT}/prod-${tab}-${key}.png`, clip: undefined }).catch(() => {});
       }
       // home
       await go('/');
