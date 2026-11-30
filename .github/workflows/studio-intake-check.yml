@@ -1,0 +1,77 @@
+# Pre-launch intake check (no emails, nothing saved).
+#
+# 1. Endpoints: Studio OS /api/intake must refuse calls without the shared
+#    secret, and the website form endpoint must be up. Nothing is saved.
+# 2. Database: runs studio/supabase/scripts/intake-check.sql on the live
+#    database inside one transaction that is rolled back. It files a clearly
+#    labelled TEST sign-up and TEST Love Me Like This applications, checks
+#    where they land, then undoes everything. The database never sends email.
+#    Needs the owner's approval (supabase-staging environment = live database).
+# Logs show PASS/FAIL lines and counts only. Runs on a push to the Studio OS
+# branch whose commit message contains [intake-check], or on a manual run.
+
+name: Studio OS intake check
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - claude/project-thread-a60nsn
+    paths:
+      - ".github/workflows/studio-intake-check.yml"
+      - "studio/supabase/scripts/intake-check.sql"
+
+permissions:
+  contents: read
+
+jobs:
+  endpoints:
+    name: Check the intake endpoints (nothing saved)
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[intake-check]')
+    runs-on: ubuntu-latest
+    env:
+      SITE: https://www.bleuskm.com
+      STUDIO: https://bleuskm-studio-os.vercel.app
+    steps:
+      - name: Studio OS intake endpoint refuses calls without the secret
+        run: |
+          fail=0
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$STUDIO/api/intake"); echo "GET /api/intake: $code (expect 405)"; [ "$code" = "405" ] || fail=1
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$STUDIO/api/intake" -H 'Content-Type: application/json' -d '{}'); echo "POST without secret: $code (expect 401)"; [ "$code" = "401" ] || fail=1
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$STUDIO/api/intake" -H 'Authorization: Bearer not-the-real-secret-intake-check' -H 'Content-Type: application/json' -d '{}'); echo "POST with a wrong secret: $code (expect 401)"; [ "$code" = "401" ] || fail=1
+          exit $fail
+      - name: Website form endpoint is up (unknown form, nothing saved)
+        run: |
+          out=$(curl -s -w ' %{http_code}' -X POST "$SITE/api/form-submit" -H "Origin: $SITE" -H 'Content-Type: application/json' -d '{"form":"intake-check-not-a-form"}')
+          echo "Website /api/form-submit: $out (expect unknown_form 400)"
+          case "$out" in *unknown_form*400) ;; *) exit 1;; esac
+
+  database:
+    name: Test intake and routing on the live database (rolled back)
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[intake-check]')
+    runs-on: ubuntu-latest
+    environment: supabase-staging
+    env:
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SUPABASE_POOLER_HOST: aws-1-us-west-2.pooler.supabase.com
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install psql
+        run: sudo apt-get update -q && sudo apt-get install -y -q postgresql-client
+      - name: Build the database connection
+        run: |
+          for v in SUPABASE_DB_PASSWORD SUPABASE_PROJECT_REF; do
+            if [ -z "${!v}" ]; then echo "::error::$v is not set in the supabase-staging environment"; exit 1; fi
+          done
+          pw=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"],safe=""))')
+          url="postgresql://postgres.${SUPABASE_PROJECT_REF}:${pw}@${SUPABASE_POOLER_HOST}:5432/postgres?sslmode=require"
+          echo "::add-mask::$pw"
+          echo "::add-mask::$url"
+          echo "LIVE_DB_URL=$url" >> "$GITHUB_ENV"
+      - name: Run the rolled-back intake test
+        run: |
+          psql "$LIVE_DB_URL" -X -q -At -v ON_ERROR_STOP=1 -f studio/supabase/scripts/intake-check.sql 2>&1 \
+            | sed -E 's/^psql:[^ ]+ NOTICE:  //' | tee "$RUNNER_TEMP/intake.txt"
+          grep -q '^FAILURES: 0$' "$RUNNER_TEMP/intake.txt"
+          grep -q '^PASS test rolled back, no test record left$' "$RUNNER_TEMP/intake.txt"
