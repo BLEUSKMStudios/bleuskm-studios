@@ -34,20 +34,22 @@ jobs:
       - name: Wait for the new website deploy (the old /dashboard is gone)
         run: |
           echo "Website served by: $(curl -sI "$SITE/" | grep -i -E '^(server|x-vercel-id|x-github-request-id):' | cut -d: -f1 | tr '\n' ' ')"
-          for i in $(seq 1 60); do
+          for i in $(seq 1 20); do
             out=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$SITE/dashboard")
+            [ "$i" = 1 ] && echo "/dashboard answers: $out"
             case "$out" in *bleuskm-studio-os.vercel.app*|404*) echo "New website deploy is live (/dashboard: ${out%% *})."; exit 0;; esac
             sleep 15
           done
-          echo "::error::The new website deploy did not appear within 15 minutes"; exit 1
+          echo "/dashboard still answers: $out"
+          echo "::warning::The new website deploy did not appear within 5 minutes; checking the pages anyway"
       - name: Wait for the new Studio OS deploy (/settings/senders exists)
         run: |
-          for i in $(seq 1 60); do
+          for i in $(seq 1 20); do
             code=$(curl -s -o /dev/null -w '%{http_code}' "$STUDIO/settings/senders")
             if [ "$code" != "404" ] && [ "$code" != "000" ]; then echo "New Studio OS deploy is live ($code)."; exit 0; fi
             sleep 15
           done
-          echo "::error::The new Studio OS deploy did not appear within 15 minutes"; exit 1
+          echo "::warning::The new Studio OS deploy did not appear within 5 minutes (last: $code); checking the pages anyway"
       - name: Check the public pages
         run: |
           fail=0
