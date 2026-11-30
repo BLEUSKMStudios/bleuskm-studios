@@ -98,7 +98,7 @@ jobs:
           if isinstance(d, dict) and d.get("code"):
               print(f"{slug}: error {d.get('code')}"); sys.exit(1)
           d = d or {}
-          keys = ("status", "is_open", "open", "opens_at", "deadline", "roles")
+          keys = ("status", "is_open", "open", "opens_at", "deadline", "roles", "instructions")
           out = {k: (len(d[k]) if k == "roles" and isinstance(d.get(k), list) else d.get(k)) for k in keys if k in d}
           print(f"{slug}: answered; " + ", ".join(f"{k}={v}" for k, v in out.items()))
           PY
