@@ -1,0 +1,37 @@
+# Screenshots of the Love Me Like This casting popup as it will look after the
+# 9 AM CT public opening. Read-only: loads the live site with the browser clock
+# at 9:05 AM CT, switches on the "open" flags in the browser only, and blocks
+# every submission. Runs on a push whose commit message contains [lmlt-screens].
+name: LMLT launch screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - claude/project-thread-a60nsn
+    paths:
+      - ".github/workflows/lmlt-launch-screens.yml"
+      - ".github/scripts/lmlt-launch-screens.cjs"
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[lmlt-screens]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: |
+          cd "$RUNNER_TEMP" && npm init -y >/dev/null && npm i playwright@1.63.0 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+      - name: Capture
+        run: NODE_PATH="$RUNNER_TEMP/node_modules" OUT="$RUNNER_TEMP/shots" node .github/scripts/lmlt-launch-screens.cjs
+      - name: Hand the images back on this branch (removed again right after)
+        run: |
+          mkdir -p .github/screens/lmlt-launch-9am && cp "$RUNNER_TEMP"/shots/*.png .github/screens/lmlt-launch-9am/
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/screens && git commit -q -m "LMLT launch screenshots (temporary, for the review PDF)" && git push -q origin HEAD:${{ github.ref_name }}
