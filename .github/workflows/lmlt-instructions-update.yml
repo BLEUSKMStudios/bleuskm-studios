@@ -1,0 +1,39 @@
+# One-time, owner-approved wording change: the Love Me Like This cast
+# instructions (one row in casting_calls). Needs the owner's approval in the
+# supabase-staging environment (the live database). Runs on a push whose
+# commit message contains [lmlt-instructions].
+name: LMLT cast instructions wording
+
+on:
+  push:
+    branches:
+      - claude/project-thread-a60nsn
+    paths:
+      - ".github/workflows/lmlt-instructions-update.yml"
+      - "studio/supabase/scripts/lmlt-instructions-update.sql"
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    name: Update the cast instructions sentence (one row)
+    if: contains(github.event.head_commit.message, '[lmlt-instructions]')
+    runs-on: ubuntu-latest
+    environment: supabase-staging
+    env:
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SUPABASE_POOLER_HOST: aws-1-us-west-2.pooler.supabase.com
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install psql
+        run: sudo apt-get update -q && sudo apt-get install -y -q postgresql-client
+      - name: Apply
+        run: |
+          pw=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"],safe=""))')
+          echo "::add-mask::$pw"
+          url="postgresql://postgres.${SUPABASE_PROJECT_REF}:${pw}@${SUPABASE_POOLER_HOST}:5432/postgres?sslmode=require"
+          echo "::add-mask::$url"
+          psql "$url" -X -q -At -f studio/supabase/scripts/lmlt-instructions-update.sql | tee "$RUNNER_TEMP/out.txt"
+          grep -q '^Rows changed: 1$' "$RUNNER_TEMP/out.txt"

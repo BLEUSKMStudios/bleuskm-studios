@@ -28,10 +28,14 @@ jobs:
       - name: Install Playwright
         run: |
           cd "$RUNNER_TEMP" && npm init -y >/dev/null && npm i playwright@1.63.0 >/dev/null && npx playwright install --with-deps chromium >/dev/null
-      - name: Capture
-        run: NODE_PATH="$RUNNER_TEMP/node_modules" OUT="$RUNNER_TEMP/shots" node .github/scripts/lmlt-launch-screens.cjs
+      - name: Capture (current wording)
+        run: NODE_PATH="$RUNNER_TEMP/node_modules" OUT="$RUNNER_TEMP/shots/before" node .github/scripts/lmlt-launch-screens.cjs
+      - name: Capture (proposed wording, shown in the test browser only)
+        env:
+          PREVIEW_INSTRUCTIONS: "A recent headshot is required (upload a photo or paste a link). A resume is optional. Share reels and self-tapes as links."
+        run: NODE_PATH="$RUNNER_TEMP/node_modules" OUT="$RUNNER_TEMP/shots/after" node .github/scripts/lmlt-launch-screens.cjs
       - name: Hand the images back on this branch (removed again right after)
         run: |
-          mkdir -p .github/screens/lmlt-launch-9am && cp "$RUNNER_TEMP"/shots/*.png .github/screens/lmlt-launch-9am/
+          mkdir -p .github/screens/lmlt-before .github/screens/lmlt-after && cp "$RUNNER_TEMP"/shots/before/0[45]-*.png .github/screens/lmlt-before/ && cp "$RUNNER_TEMP"/shots/after/0[45]-*.png .github/screens/lmlt-after/
           git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .github/screens && git commit -q -m "LMLT launch screenshots (temporary, for the review PDF)" && git push -q origin HEAD:${{ github.ref_name }}

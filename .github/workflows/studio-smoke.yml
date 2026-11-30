@@ -64,6 +64,19 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE/contracts/zaria-signature.png"); echo "Old public signature image: $code (should not be 200)"; [ "$code" != "200" ] || fail=1
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$SITE/api/portal" -H 'Content-Type: application/json' -d '{}'); echo "Portal API answers: $code (not 410 = still on)"; [ "$code" != "410" ] || fail=1
           exit $fail
+      - name: Crew banner is on Contact and gone from Casting (waits for the deploy)
+        run: |
+          for i in $(seq 1 40); do
+            c=$(curl -s "$SITE/contact/" | grep -c 'Collaborate With BLEUSKM Studios' || true)
+            k=$(curl -s "$SITE/casting/" | grep -c 'Collaborate With BLEUSKM Studios' || true)
+            if [ "$c" -ge 1 ] && [ "$k" = 0 ]; then echo "Banner on Contact: yes. Banner on Casting: no."; break; fi
+            sleep 15
+          done
+          [ "$c" -ge 1 ] && [ "$k" = 0 ] || { echo "::error::Banner not moved yet (contact=$c casting=$k)"; exit 1; }
+          curl -s "$SITE/contact/" | grep -q 'href="/crew-application"' && echo "Contact banner links to the general crew form: yes"
+          curl -s "$SITE/casting/" | grep -q 'data-crew-call="love-me-like-this-crew"' && echo "Love Me Like This popup still has its crew call: yes"
+          code=$(curl -s -L -o /dev/null -w '%{http_code}' "$SITE/crew-application/"); echo "General crew form page: $code"; [ "$code" = 200 ]
+          out=$(curl -s -w ' %{http_code}' -X POST "$SITE/api/form-submit" -H "Origin: $SITE" -H 'Content-Type: application/json' -d '{"form":"smoke-not-a-form"}'); echo "Form endpoint (nothing saved): $out"
       - name: Check the studio.bleuskm.com address (read-only, no secret sent)
         continue-on-error: true
         run: |
@@ -85,7 +98,7 @@ jobs:
           if isinstance(d, dict) and d.get("code"):
               print(f"{slug}: error {d.get('code')}"); sys.exit(1)
           d = d or {}
-          keys = ("status", "is_open", "open", "opens_at", "deadline", "roles")
+          keys = ("status", "is_open", "open", "opens_at", "deadline", "roles", "instructions")
           out = {k: (len(d[k]) if k == "roles" and isinstance(d.get(k), list) else d.get(k)) for k in keys if k in d}
           print(f"{slug}: answered; " + ", ".join(f"{k}={v}" for k, v in out.items()))
           PY

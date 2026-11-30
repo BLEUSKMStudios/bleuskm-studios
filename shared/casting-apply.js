@@ -19,7 +19,22 @@
   var SB_KEY = String(CFG.publishableKey || '');
   var BUCKET = 'casting-materials';
   var MAX_BYTES = 10 * 1024 * 1024;
-  var IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
+  // HEIC/HEIF is not accepted: most browsers outside Safari cannot show it, so
+  // the casting team could not see the photo. iPhones convert photos to JPG on
+  // their own when the form does not ask for HEIC.
+  var IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+  var IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp';
+  var HEIC_MSG = ' is in HEIC format. Please save it as JPG or PNG, or paste a link to your headshot.';
+  // Some browsers leave a file's type blank; fall back to its name.
+  var EXT_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp',
+    heic: 'image/heic', heif: 'image/heif', pdf: 'application/pdf', doc: 'application/msword',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
+  function fileType(f) {
+    var t = String(f.type || '').toLowerCase();
+    if (t) return t === 'image/jpg' ? 'image/jpeg' : t;
+    var m = /\.([a-z0-9]+)$/i.exec(String(f.name || ''));
+    return (m && EXT_TYPES[m[1].toLowerCase()]) || '';
+  }
   var DOC_TYPES = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
   var TZ = 'America/Chicago';
 
@@ -118,12 +133,12 @@
           f('Age *', '<input type="number" name="age" min="16" max="120" required>') +
         '</div>' +
         f('City / Location *', '<input type="text" name="location" maxlength="200" placeholder="City, State" required>') +
-        f('Headshot * <span style="text-transform:none;letter-spacing:0">(JPG, PNG, WEBP or HEIC, up to 10 MB)</span>', '<input type="file" name="headshot" accept="image/jpeg,image/png,image/webp,image/heic,image/heif">') +
+        f('Headshot * <span style="text-transform:none;letter-spacing:0">(JPG, PNG or WebP, up to 10 MB. iPhone photos are converted automatically)</span>', '<input type="file" name="headshot" accept="' + IMAGE_ACCEPT + '">') +
         f('Or headshot link', '<input type="url" name="headshot_url" maxlength="1000" placeholder="https://drive.google.com/…">') +
         f('Resume <span style="text-transform:none;letter-spacing:0">(PDF or Word, up to 10 MB)</span>', '<input type="file" name="resume" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">') +
         f('Reel / Demo Link', '<input type="url" name="reel_url" maxlength="1000" placeholder="https://vimeo.com/yourwork">') +
         f('Portfolio / Website Link', '<input type="url" name="portfolio_url" maxlength="1000" placeholder="https://">') +
-        f('Additional Materials <span style="text-transform:none;letter-spacing:0">(up to 3 files: photos, PDF or Word)</span>', '<input type="file" name="extra" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.pdf,.doc,.docx">') +
+        f('Additional Materials <span style="text-transform:none;letter-spacing:0">(up to 3 files: photos, PDF or Word)</span>', '<input type="file" name="extra" multiple accept="' + IMAGE_ACCEPT + ',.pdf,.doc,.docx">') +
         f('Additional Link', '<input type="url" name="other_url" maxlength="1000" placeholder="Self-tape, IMDb, Actors Access…">') +
         f('Tell us about yourself &amp; why you\'re right for this role *', '<textarea name="about" rows="4" maxlength="5000" required></textarea>') +
         '<div style="position:absolute;left:-10000px" aria-hidden="true"><label>Leave empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>' +
@@ -269,7 +284,8 @@
   function checkFiles(files) {
     for (var i = 0; i < files.length; i++) {
       var f = files[i].file;
-      var t = (f.type || '').toLowerCase();
+      var t = fileType(f);
+      if (t === 'image/heic' || t === 'image/heif') return f.name + HEIC_MSG;
       if (f.size > MAX_BYTES) return f.name + ' is larger than 10 MB.';
       var ok = files[i].kind === 'headshot' ? IMAGE_TYPES.indexOf(t) >= 0
         : files[i].kind === 'resume' ? DOC_TYPES.indexOf(t) >= 0
@@ -282,7 +298,7 @@
   function upload(prefix, item, n) {
     var path = prefix + item.kind + '-' + n + '-' + safeName(item.file.name);
     var h = headers(false);
-    h['Content-Type'] = item.file.type || 'application/octet-stream';
+    h['Content-Type'] = fileType(item.file) || 'application/octet-stream';
     h['x-upsert'] = 'false';
     h['cache-control'] = '3600';
     return fetch(SB_URL + '/storage/v1/object/' + BUCKET + '/' + path.split('/').map(encodeURIComponent).join('/'), {
