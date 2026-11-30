@@ -88,7 +88,7 @@ const FORMS = {
     fixed: {},
     dedupeOn: ['Role'],
     list: { id: 6, attrs: { CREW_ROLE: 'Role' } },
-    email: { template: 2, params: { FIRSTNAME: 'Name', ROLE: 'Role' } },
+    email: { template: 2, params: { FIRSTNAME: 'Name', ROLE: 'Role', CREW_ROLE: 'Role' } }, // template 2 shows {{ params.CREW_ROLE }}
     newsletterOption: 'record-and-email' // matches the live crew page: record + welcome email
   },
   inquiry: {
