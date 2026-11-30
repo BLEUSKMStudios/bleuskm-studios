@@ -64,6 +64,12 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' "$SITE/contracts/zaria-signature.png"); echo "Old public signature image: $code (should not be 200)"; [ "$code" != "200" ] || fail=1
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$SITE/api/portal" -H 'Content-Type: application/json' -d '{}'); echo "Portal API answers: $code (not 410 = still on)"; [ "$code" != "410" ] || fail=1
           exit $fail
+      - name: Check the studio.bleuskm.com address (read-only, no secret sent)
+        continue-on-error: true
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -m 20 "https://studio.bleuskm.com/login"); echo "studio.bleuskm.com sign-in page: $code"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -m 20 -X POST "https://studio.bleuskm.com/api/intake" -H 'Content-Type: application/json' -d '{}'); echo "studio.bleuskm.com/api/intake without the secret: $code (401 = Studio OS answering)"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -m 20 -X POST "$STUDIO/api/intake" -H 'Content-Type: application/json' -d '{}'); echo "Studio OS vercel.app /api/intake without the secret: $code"
       - name: Check the Love Me Like This casting calls (read-only)
         run: |
           key=$(grep -oE "publishableKey: *'[^']+'" shared/casting-config.js | sed -E "s/.*'([^']+)'/\1/")
