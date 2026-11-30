@@ -1,0 +1,41 @@
+# Read-only diagnosis of the Studio OS email log on the live database (the
+# one test insert is rolled back). Needs the owner's approval
+# (supabase-staging = live database). Runs on a push whose commit message
+# contains [email-diagnose], or manually.
+name: Studio OS email log diagnosis
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - claude/project-thread-a60nsn
+    paths:
+      - ".github/workflows/email-log-diagnose.yml"
+      - "studio/supabase/scripts/email-log-diagnose.sql"
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[email-diagnose]')
+    runs-on: ubuntu-latest
+    environment: supabase-staging
+    env:
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SUPABASE_POOLER_HOST: aws-1-us-west-2.pooler.supabase.com
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install psql
+        run: sudo apt-get update -q && sudo apt-get install -y -q postgresql-client
+      - name: Build the database connection
+        run: |
+          pw=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"],safe=""))')
+          url="postgresql://postgres.${SUPABASE_PROJECT_REF}:${pw}@${SUPABASE_POOLER_HOST}:5432/postgres?sslmode=require"
+          echo "::add-mask::$pw"
+          echo "::add-mask::$url"
+          echo "LIVE_DB_URL=$url" >> "$GITHUB_ENV"
+      - name: Diagnose (read-only, rolled back)
+        run: |
+          psql "$LIVE_DB_URL" -X -q -At -v ON_ERROR_STOP=1 -f studio/supabase/scripts/email-log-diagnose.sql 2>&1 | sed -E 's/^psql:[^ ]+ NOTICE:  //'
