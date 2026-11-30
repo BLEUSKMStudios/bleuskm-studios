@@ -1,0 +1,33 @@
+name: Final Hand live check
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - claude/project-thread-2uiyxk
+    paths:
+      - ".github/workflows/final-hand-live-check.yml"
+      - ".github/scripts/final-hand-live-check.cjs"
+permissions:
+  contents: write
+concurrency: final-hand-live-check
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm i --no-save playwright@1.48.2 && npx playwright install --with-deps chromium
+      - name: Screenshot live site
+        env:
+          OUT: live-shots/final-hand
+          SITES: '{"after":"https://www.bleuskm.com"}'
+        run: node .github/scripts/final-hand-live-check.cjs
+      - name: Commit results to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -f live-shots
+          git commit -m "Final Hand live check results" || exit 0
+          git push origin HEAD:${GITHUB_REF_NAME}
