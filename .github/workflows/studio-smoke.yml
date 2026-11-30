@@ -77,6 +77,13 @@ jobs:
           curl -s "$SITE/casting/" | grep -q 'data-crew-call="love-me-like-this-crew"' && echo "Love Me Like This popup still has its crew call: yes"
           code=$(curl -s -L -o /dev/null -w '%{http_code}' "$SITE/crew-application/"); echo "General crew form page: $code"; [ "$code" = 200 ]
           out=$(curl -s -w ' %{http_code}' -X POST "$SITE/api/form-submit" -H "Origin: $SITE" -H 'Content-Type: application/json' -d '{"form":"smoke-not-a-form"}'); echo "Form endpoint (nothing saved): $out"
+      - name: Headshot upload fix is live (waits for the deploy)
+        run: |
+          for i in $(seq 1 40); do js=$(curl -s "$SITE/shared/casting-apply.js"); echo "$js" | grep -q 'iPhone photos are converted automatically' && break; sleep 15; done
+          echo "$js" | grep -q 'iPhone photos are converted automatically' || { echo "::error::new headshot label not live"; exit 1; }
+          echo "New headshot label live: yes"
+          echo "$js" | grep -q "IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp'" && echo "Headshot picker no longer asks for HEIC: yes"
+          echo "$js" | grep -q 'is in HEIC format' && echo "HEIC message present: yes"
       - name: Check the studio.bleuskm.com address (read-only, no secret sent)
         continue-on-error: true
         run: |
