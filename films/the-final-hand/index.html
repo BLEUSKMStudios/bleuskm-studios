@@ -221,6 +221,97 @@
       .site-footer-full{padding:40px 20px calc(20px + env(safe-area-inset-bottom))}
     }
     @supports(padding:max(0px)){.navbar{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}}
+    /* ── PHONE + SMALL TABLET PASS (Dec 2026). Desktop (>768px) is untouched.
+       Section order on phones: Back to Films, Hero, Video + credits, The Film,
+       Cast, Full Production Credits, Behind the Film photos, Director's Note,
+       End card. Done with flex "order" so the desktop order stays as it is. ── */
+    @media(max-width:768px){
+      html body .tfh-flow{display:flex;flex-direction:column}
+      html body .tfh-flow>.back-to-films{order:1}
+      html body .tfh-flow>.hero{order:2}
+      html body .tfh-flow>#inside{order:3}
+      html body .tfh-flow>#the-film{order:4}
+      html body .tfh-flow>#cast{order:5}
+      html body .tfh-flow>#credits{order:6}
+      html body .tfh-flow>#behind{order:7}
+      html body .tfh-flow>#director{order:8}
+      html body .tfh-flow>#end{order:9}
+
+      /* Back to Films: first thing under the nav */
+      html body .back-to-films{padding:14px var(--m-gutter,18px) 12px;font-size:0.55rem;color:rgba(218,175,55,0.6);align-self:flex-start}
+
+      /* Hero: poster visible but compact, title on one centred line underneath */
+      html body .hero{min-height:0;display:block}
+      html body .hero-bg{position:relative;inset:auto;height:clamp(230px,50vh,440px)}
+      html body .hero-poster{object-position:center 30%;filter:brightness(0.85) saturate(0.9)}
+      html body .hero-vignette{background:linear-gradient(to top,rgba(8,8,8,1) 0%,rgba(8,8,8,0.35) 30%,transparent 60%)}
+      html body .hero-content{position:relative;left:auto;right:auto;bottom:auto;padding:0 var(--m-gutter,18px) 26px;margin-top:-34px;max-width:none;text-align:center}
+      html body .hero-content .hero-eyebrow{position:static!important;padding:0!important;text-align:center!important;font-size:0.5rem;letter-spacing:4px;margin-bottom:10px}
+      html body .hero-content .hero-title{font-size:clamp(1.6rem,8.2vw,2.9rem)!important;letter-spacing:clamp(1px,0.5vw,3px)!important;line-height:1!important;white-space:nowrap;margin-bottom:10px!important}
+      html body .hero-title br,html body .end-title br{display:none}
+      html body .hero-director{font-size:0.66rem;letter-spacing:3px;margin-bottom:6px}
+      html body .hero-scroll{display:none}
+
+      /* One spacing system for every section */
+      html body .film-synopsis,html body .film-video-section,html body .film-gallery-section,
+      html body .film-cast-section,html body .director-section,html body .film-credits-section{padding:32px var(--m-gutter,18px)}
+      html body .section-rule{margin-bottom:14px}
+      html body .section-heading{font-size:1.2rem;letter-spacing:3px;line-height:1.2}
+
+      /* The Film */
+      html body .film-synopsis{gap:20px}
+      html body .film-synopsis-meta{margin-top:16px}
+      html body .meta-row{padding:9px 0;gap:14px}
+      html body .meta-val{text-align:right}
+      html body .synopsis-placeholder{font-size:1rem;line-height:1.65;padding-left:16px}
+
+      /* Video + credits */
+      html body .video-header{margin-bottom:16px}
+      html body .video-subtitle{margin-top:6px}
+      html body .video-fullscreen-hint{margin-top:8px;text-align:center}
+      html body .video-credits{margin-top:18px;padding-top:16px;gap:14px}
+
+      /* Photos: smaller tiles, small gaps, same order, tap still opens full size */
+      html body .gallery-header{margin-bottom:16px}
+      html body .gallery-day{margin-bottom:0}
+      html body .gallery-grid{gap:6px;margin-bottom:6px!important}
+      html body .gallery-grid.g-2col,html body .gallery-grid.g-3col-even{grid-template-columns:1fr 1fr}
+      html body .gallery-grid.g-2col-wide{grid-template-columns:1.8fr 1fr}
+      html body .gallery-grid.g-2col-wide .gal-item.landscape{aspect-ratio:auto;height:100%}
+      html body .gallery-grid.g-3col{grid-template-columns:1fr 1fr 1fr}
+      html body .gallery-credit-line{margin-top:14px!important;padding-top:14px!important}
+
+      /* Cast: compact cards */
+      html body .cast-grid{grid-template-columns:1fr 1fr;margin-top:16px}
+      html body .cast-member{padding:14px 12px}
+      html body .cast-role{margin-bottom:6px;letter-spacing:2.5px;line-height:1.5}
+      html body .cast-actor{font-size:0.8rem;letter-spacing:1px;line-height:1.35;margin-bottom:0}
+
+      /* Full production credits */
+      html body .credits-grid{margin-top:16px!important}
+      html body .credits-dept{padding:14px 0}
+      html body .dept-label{margin-bottom:8px}
+      html body .credit-row{margin-bottom:6px;gap:12px}
+      html body .credit-role{flex:0 1 auto;max-width:48%;word-break:normal;overflow-wrap:normal}
+      html body .credit-name{flex:1 1 auto;min-width:0;word-break:normal;overflow-wrap:break-word}
+
+      /* Director's note */
+      html body .director-layout{gap:16px}
+      html body .director-name{margin-top:12px}
+      html body .director-right{padding-top:0!important}
+      html body .statement-text{font-size:0.98rem;line-height:1.7}
+      html body .statement-text+.statement-text{margin-top:1em!important}
+
+      /* End card */
+      html body .film-end{min-height:0;padding:48px var(--m-gutter,18px) 44px}
+      html body .end-title{font-size:clamp(1.6rem,8.2vw,2.9rem);letter-spacing:clamp(1px,0.5vw,3px);line-height:1;white-space:nowrap;margin-bottom:14px}
+      html body .end-coming{margin-bottom:20px;letter-spacing:6px}
+      html body .end-rule{margin:0 auto 18px}
+      html body .end-studio{margin-bottom:0}
+    }
+    @media(max-width:340px){
+      html body .cast-grid{grid-template-columns:1fr}
+    }
   </style>
 </head>
 <body>
@@ -252,6 +343,7 @@
 <!-- ═══════════════════════════════════════════════════════════
      1. HERO
 ════════════════════════════════════════════════════════════ -->
+<div class="tfh-flow">
 <section class="hero">
   <div class="hero-bg">
     <img src="/images/the-final-hand-poster-6.png" class="hero-poster" alt="The Final Hand Official Poster">
@@ -260,7 +352,7 @@
   </div>
   <div class="hero-content">
     <span class="hero-eyebrow">A BLEUSKM Studios Film</span>
-    <h1 class="hero-title">The<br>Final<br>Hand</h1>
+    <h1 class="hero-title">The<br> Final<br> Hand</h1>
     <p class="hero-director">A Film by Zaria Lashae</p>
     <p class="hero-status">Coming Soon</p>
   </div>
@@ -292,7 +384,7 @@
       </div>
       <div class="meta-row">
         <span class="meta-label">Status</span>
-        <span class="meta-val">Coming Soon</span>
+        <span class="meta-val">Post-Production</span>
       </div>
       <div class="meta-row">
         <span class="meta-label">Year</span>
@@ -464,7 +556,7 @@
     </div>
 
   <!-- GALLERY CREDIT LINE -->
-  <div style="margin-top:40px;padding-top:28px;border-top:1px solid rgba(218,175,55,0.07)">
+  <div class="gallery-credit-line" style="margin-top:40px;padding-top:28px;border-top:1px solid rgba(218,175,55,0.07)">
     <span style="font-family:'League Spartan',sans-serif;font-size:0.48rem;letter-spacing:4px;text-transform:uppercase;color:rgba(218,175,55,0.28)">Behind-the-Scenes Photography by Pedro Lama Colon</span>
   </div>
 </section>
@@ -722,7 +814,7 @@
      8. END CARD
 ════════════════════════════════════════════════════════════ -->
 <section class="film-end" id="end">
-  <h2 class="end-title">The Final<br>Hand</h2>
+  <h2 class="end-title">The Final<br> Hand</h2>
   <p class="end-coming">Coming Soon</p>
   <div class="end-rule"></div>
   <p class="end-studio">A BLEUSKM Studios Film</p>
@@ -737,6 +829,7 @@
   </div>
   <!-- NOTE: Remove style="display:none" from #endActions when at least one button is active -->
 </section>
+</div><!-- /.tfh-flow -->
 
 <!-- FOOTER -->
 <footer class="site-footer-full">

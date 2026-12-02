@@ -700,6 +700,40 @@ body { background: #080808; color: #EADFCF; }
   <style>
     a, a:link, a:visited, a:active, a:hover { text-decoration: none !important; }
   </style>
+<style id="mobile-fixes">
+/* ── CASTING POPUPS: phone + small tablet pass (Dec 2026). Desktop untouched.
+   The popup is a card that fits the visible screen (dvh, safe areas). The tab row
+   and close button stay fixed at the top of the card; only the tab content scrolls. ── */
+@media (max-width: 768px) {
+  html body .modal-overlay {
+    align-items: center !important; justify-content: center !important; overflow: hidden !important;
+    padding: max(12px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)) !important;
+  }
+  html body .modal-box {
+    display: flex !important; flex-direction: column !important;
+    width: 100% !important; max-width: 560px !important; margin: 0 auto !important;
+    max-height: calc(100vh - 24px) !important;
+    max-height: calc(100dvh - max(12px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom))) !important;
+    overflow: hidden !important; border-radius: 12px !important; transform: none !important;
+  }
+  html body .modal-box > .modal-tabs { flex: 0 0 auto; background: #0d0d0d; position: relative; z-index: 5; }
+  html body .modal-box > .modal-close { z-index: 6 !important; }
+  html body .modal-box > :not(.modal-tabs):not(.modal-close) {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto !important; overflow-x: hidden;
+    -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  }
+  html body .modal-tab { min-height: 50px !important; padding: 14px 4px !important; }
+  html body .modal-tab-content { padding: 18px 16px 26px !important; }
+  html body .modal-tab-content .cast-status-badge { margin-bottom: 14px !important; }
+  html body .modal-film-title { font-size: clamp(1.3rem, 6.4vw, 1.75rem) !important; letter-spacing: 2px !important; line-height: 1.1; margin-bottom: 6px !important; }
+  html body .modal-film-meta { font-size: 0.66rem !important; letter-spacing: 1.5px !important; line-height: 1.6; margin-bottom: 14px !important; }
+  html body .modal-logline { font-size: 0.95rem !important; line-height: 1.6 !important; margin-bottom: 16px !important; padding-bottom: 16px !important; }
+  html body .modal-roles-title { margin-bottom: 6px !important; }
+  html body .role-row { padding: 12px 0 !important; }
+  html body .role-summary { margin-bottom: 4px !important; line-height: 1.55 !important; }
+  html body .apply-from-info-btn { margin-top: 18px !important; }
+}
+</style>
 </head>
 <body>
 
@@ -1435,8 +1469,20 @@ Stay in the Loop</h2>
 function openModal(id) {
   document.querySelectorAll('.modal-overlay').forEach(function(m) { m.style.display = 'none'; });
   var modal = document.getElementById('modal-' + id);
-  if (modal) { modal.style.display = 'flex'; document.body.style.overflow = 'hidden'; }
+  if (modal) { modal.style.display = 'flex'; document.body.style.overflow = 'hidden'; resetModalScroll(modal); }
 }
+// Every popup opens at the top of its content, with the tabs in view.
+function resetModalScroll(modal) {
+  modal.scrollTop = 0;
+  modal.querySelectorAll('.modal-box, .modal-tab-content').forEach(function(el) { el.scrollTop = 0; });
+}
+// Switching tabs starts the new tab at its top (covers the tabs added by casting-apply.js too).
+document.addEventListener('click', function(e) {
+  var tab = e.target.closest && e.target.closest('.modal-tab');
+  if (!tab) return;
+  var box = tab.closest('.modal-box');
+  if (box) setTimeout(function() { box.scrollTop = 0; box.querySelectorAll('.modal-tab-content').forEach(function(el) { el.scrollTop = 0; }); }, 0);
+});
 function closeModal(id) {
   var modal = document.getElementById('modal-' + id);
   if (modal) modal.style.display = 'none';
