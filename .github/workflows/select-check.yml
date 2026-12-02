@@ -1,0 +1,34 @@
+# Before (live) / after (this branch) check for the dark dropdown fix.
+# Read-only: submissions are blocked in the browser. Images come back on this
+# branch for the review PDF and are removed again before merge.
+name: Dropdown fix check
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - claude/project-thread-09mp12
+permissions:
+  contents: write
+concurrency: select-check
+jobs:
+  shots:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[select-shots]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: cd "$RUNNER_TEMP" && npm init -y >/dev/null && npm i playwright@1.63.0 >/dev/null && npx playwright install --with-deps chromium webkit >/dev/null
+      - name: Serve this branch
+        run: (python3 -m http.server 8080 >/dev/null 2>&1 &) && sleep 2 && curl -sf -o /dev/null http://localhost:8080/casting/
+      - name: Capture live (before) and this branch (after)
+        env:
+          SITES: '{"before":"https://www.bleuskm.com","after":"http://localhost:8080"}'
+        run: NODE_PATH="$RUNNER_TEMP/node_modules" OUT="$RUNNER_TEMP/shots" node .github/scripts/select-check.cjs
+      - name: Hand the images back on this branch (removed again before merge)
+        run: |
+          mkdir -p .github/screens/select-fix && cp "$RUNNER_TEMP"/shots/* .github/screens/select-fix/
+          git config user.name "github-actions[bot]" && git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add .github/screens && git commit -q -m "Dropdown fix screenshots (temporary)" && git push -q origin HEAD:${{ github.ref_name }}

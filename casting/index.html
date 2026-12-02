@@ -734,6 +734,41 @@ body { background: #080808; color: #EADFCF; }
   html body .apply-from-info-btn { margin-top: 18px !important; }
 }
 </style>
+<style id="select-fix">
+/* Dark dropdowns in the cast and crew application forms. iPhone Safari draws a
+   white native menu unless the native look is switched off. Phones and iOS only:
+   the desktop look is unchanged. Options keep the dark list colours already set. */
+@media (max-width: 768px) {
+  html body .form-field select {
+    -webkit-appearance: none;
+    appearance: none;
+    background-color: rgba(255,255,255,0.04);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%23DAAF37' stroke-width='1.6' d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 12px 8px;
+    padding-right: 38px;
+    color: #EADFCF;
+    -webkit-text-fill-color: #EADFCF;
+    opacity: 1;
+  }
+}
+@supports (-webkit-touch-callout: none) {
+  html body .form-field select {
+    -webkit-appearance: none;
+    appearance: none;
+    background-color: rgba(255,255,255,0.04);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%23DAAF37' stroke-width='1.6' d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 12px 8px;
+    padding-right: 38px;
+    color: #EADFCF;
+    -webkit-text-fill-color: #EADFCF;
+    opacity: 1;
+  }
+}
+</style>
 </head>
 <body>
 
