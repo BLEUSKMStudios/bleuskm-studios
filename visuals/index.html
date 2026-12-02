@@ -97,6 +97,19 @@
     a { color: inherit; text-decoration: none; }
     a:hover { color: #DAAF37; text-decoration: none; }
   </style>
+<style id="mobile-fixes">
+/* ── VISUALS: phone + small tablet pass (Dec 2026). Desktop untouched. ── */
+@media (max-width: 768px) {
+  html body .visuals-coming { min-height: calc(100vh - 60px); min-height: calc(100svh - 60px); padding: 24px var(--m-gutter, 18px); }
+  html body .visuals-coming-content { width: 100%; }
+  html body .visuals-coming-content h1 {
+    font-size: clamp(1.3rem, 7.6vw, 2.6rem); letter-spacing: clamp(1px, 0.35vw, 2px);
+    white-space: nowrap; line-height: 1.1; margin: 0;
+  }
+  html body .visuals-coming .coming-label { margin-top: 14px; letter-spacing: 3.5px; }
+  html body .visuals-coming .coming-sub { margin-top: 12px; }
+}
+</style>
 </head>
 
 <body class="visuals-page">

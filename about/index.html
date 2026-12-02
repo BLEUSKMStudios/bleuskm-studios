@@ -408,7 +408,52 @@ body {
   .footer-bottom { flex-direction: column !important; gap: 10px !important; text-align: center !important; }
 }
 html, body { overflow-x: hidden !important; max-width: 100vw; }
-</style></head>
+</style><style id="mobile-fixes">
+/* ── ABOUT: phone + small tablet pass (Dec 2026). Desktop (>768px) untouched.
+   "html body" outranks the older mobile overrides in /css/styles.css. ── */
+@media (max-width: 768px) {
+  /* Hero: no dead space under the nav, everything centred */
+  html body .about-hero {
+    display: grid !important; grid-template-columns: 1fr !important; justify-items: center !important;
+    padding: 30px var(--m-gutter, 18px) 22px !important; text-align: center !important;
+    overflow: hidden !important; /* the gold glow was 100px wider than the screen */
+  }
+  html body .about-hero .hero-eyebrow {
+    position: static !important; padding: 0 !important; margin: 0 0 16px !important;
+    display: block !important; text-align: center !important;
+    font-size: 0.55rem !important; letter-spacing: clamp(1.5px, 0.7vw, 3.5px) !important; line-height: 2 !important;
+  }
+  html body .about-hero .hero-eyebrow::before { display: none !important; }
+  html body .about-hero .eb-item { display: block; }
+  html body .about-hero .eb-sep { display: none; }
+  html body .about-hero .hero-headline {
+    text-align: center !important; font-size: clamp(1.75rem, 9.6vw, 3rem) !important;
+    letter-spacing: -0.5px !important; line-height: 1 !important; max-width: 100%;
+  }
+  html body .about-hero .hero-subline { text-align: center !important; width: 100%; margin-top: 10px !important; }
+  html body .about-hero .hero-services-link {
+    justify-self: center !important; display: inline-flex !important;
+    width: auto !important; max-width: none !important; min-width: 170px;
+    height: 44px !important; padding: 0 26px !important; margin: 18px auto 0 !important;
+  }
+  html body .about-hero .hero-bottom { width: 100%; margin: 22px 0 0 !important; padding: 18px 0 0 !important; }
+  html body .about-hero .hero-quote cite { margin-top: 10px; }
+
+  /* Who Are We: one centred line, tighter section */
+  html body .manifesto-section { padding: 30px var(--m-gutter, 18px) 6px !important; }
+  html body .manifesto-sidebar { padding: 0 0 16px !important; text-align: center !important; }
+  html body .manifesto-sidebar-label { margin-bottom: 10px !important; }
+  html body .manifesto-h {
+    font-size: clamp(1.35rem, 7vw, 1.8rem) !important; letter-spacing: clamp(2px, 0.8vw, 3px) !important;
+    white-space: nowrap; margin: 0 0 6px !important;
+  }
+  html body .manifesto-h br { display: none; }
+  html body .pronunciation { margin: 0 !important; }
+  html body .manifesto-body { padding: 18px 0 24px !important; }
+  html body .manifesto-body p { margin-bottom: 18px !important; line-height: 1.75 !important; }
+}
+</style>
+</head>
 <body>
 
 <!-- NAV -->
@@ -437,7 +482,7 @@ html, body { overflow-x: hidden !important; max-width: 100vw; }
 
 <!-- HERO -->
 <section class="about-hero">
-  <p class="hero-eyebrow">Founded by Zaria Lashae &nbsp;&middot;&nbsp; Dallas-Ft. Worth, TX / Los Angeles,CA &nbsp;&middot;&nbsp; Est. 2026</p>
+  <p class="hero-eyebrow"><span class="eb-text"><span class="eb-item">Founded by Zaria Lashae</span><span class="eb-sep"> &nbsp;&middot;&nbsp; </span><span class="eb-item">Dallas-Ft. Worth, TX / Los Angeles, CA</span><span class="eb-sep"> &nbsp;&middot;&nbsp; </span><span class="eb-item">Est. 2026</span></span></p>
   <h1 class="hero-headline">We Are <em>The Story.</em></h1>
   <p class="hero-subline">So who better to tell it than <strong style="color:#DAAF37;font-style:normal;text-transform:uppercase;font-family:'League Spartan',sans-serif;">US.</strong></p>
   <a href="#services" class="hero-services-link hero-services-btn-top" onclick="event.preventDefault();document.getElementById('services').scrollIntoView({behavior:'smooth'})">
@@ -458,7 +503,7 @@ html, body { overflow-x: hidden !important; max-width: 100vw; }
 <div class="manifesto-section reveal">
   <aside class="manifesto-sidebar">
     <span class="manifesto-sidebar-label">About the Studio</span>
-    <h2 class="manifesto-h">WHO<br>ARE<br>WE?</h2>
+    <h2 class="manifesto-h">WHO<br> ARE<br> WE?</h2>
     <p class="pronunciation">/blu&#x2D0;-sk&#x25B;m&#x25B;/</p>
   </aside>
   <div class="manifesto-body">

@@ -78,6 +78,60 @@ main{flex:1}
     a { color: inherit; text-decoration: none; }
     a:hover { color: #DAAF37; text-decoration: none; }
   </style>
+<style id="mobile-fixes">
+/* ── CONTACT: phone + small tablet pass (Dec 2026). Desktop (>768px) untouched.
+   Goal: the Project Inquiry heading and first fields sit in the first screen. ── */
+@media (max-width: 768px) {
+  /* Crew banner: smaller, centred, secondary to the inquiry form */
+  html body .crew-banner {
+    padding: 12px var(--m-gutter, 18px) 14px !important; flex-direction: column !important;
+    justify-content: center !important; text-align: center !important; gap: 8px !important;
+  }
+  html body .crew-banner-text { width: 100%; }
+  html body .crew-banner-title { display: block; font-size: 0.62rem !important; letter-spacing: 2px !important; line-height: 1.5; }
+  html body .crew-banner-sub { display: block; margin: 2px 0 0 !important; font-size: 0.74rem !important; line-height: 1.4; }
+  html body .crew-banner-btn { padding: 9px 18px !important; font-size: 0.58rem !important; letter-spacing: 2.5px !important; }
+
+  /* Heading block */
+  html body .contact-layout { min-height: 0 !important; }
+  html body .contact-left { padding: 20px var(--m-gutter, 18px) 18px !important; display: block !important; }
+  html body .contact-left-top {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; text-align: center;
+  }
+  html body .contact-left-top > * { grid-column: 1 / -1; }
+  html body .contact-eyebrow { margin-bottom: 8px !important; font-size: 0.55rem !important; }
+  html body .contact-left h1 {
+    font-size: clamp(1rem, 4.7vw, 1.9rem) !important; letter-spacing: clamp(0.5px, 0.3vw, 2px) !important;
+    line-height: 1.15 !important; margin: 0 0 10px !important;
+  }
+  html body .contact-left h1 br { display: none; }
+  html body .contact-tagline {
+    max-width: 34em !important; margin: 0 auto 14px !important; font-size: 0.86rem !important; line-height: 1.55 !important;
+  }
+  html body .contact-divider-line { margin: 0 auto 14px !important; }
+
+  /* Contact details: Email | Based In, then Casting Inquiries */
+  html body .contact-info-block { margin-bottom: 12px !important; min-width: 0; }
+  html body .contact-left-top > .info-email { grid-column: 1; }
+  html body .contact-left-top > .info-based { grid-column: 2; }
+  html body .contact-left-top > .info-casting { margin-bottom: 0 !important; }
+  html body .contact-info-label { font-size: 0.52rem !important; letter-spacing: 2.5px !important; margin-bottom: 4px !important; }
+  html body .contact-info-value { font-size: 0.8rem !important; line-height: 1.45; overflow-wrap: anywhere; }
+  html body .info-casting .contact-info-value { display: inline; }
+  html body .info-casting .info-crew-link { margin-top: 0 !important; }
+  html body .info-casting .info-crew-link::before { content: " / "; color: rgba(218,175,55,0.4); }
+
+  /* Project Inquiry: no extra space above it */
+  html body .contact-right { padding: 18px var(--m-gutter, 18px) 36px !important; }
+  html body .contact-right h2 { text-align: center; margin-bottom: 4px !important; }
+  html body .contact-right .form-intro { text-align: center; margin-bottom: 16px !important; font-size: 0.78rem !important; }
+  html body .contact-right .form-field { margin-bottom: 14px !important; }
+}
+@media (max-width: 340px) {
+  html body .contact-left-top > .info-email,
+  html body .contact-left-top > .info-based { grid-column: 1 / -1; }
+}
+</style>
 </head>
 <body>
 <nav class="navbar navbar-expand-md navbar-dark fixed-top">
@@ -100,12 +154,12 @@ main{flex:1}
 
 <main>
 <!-- CREW APPLICATION BANNER -->
-<div style="background:rgba(218,175,55,0.05);border-bottom:1px solid rgba(218,175,55,0.12);padding:18px 60px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
-  <div>
-    <span style="font-family:'League Spartan',sans-serif;font-weight:900;font-size:0.75rem;letter-spacing:2px;text-transform:uppercase;color:#DAAF37">Collaborate With BLEUSKM Studios</span>
-    <span style="font-size:0.8rem;color:rgba(234,223,207,0.4);margin-left:16px">Not an actor? Join our production crew.</span>
+<div class="crew-banner" style="background:rgba(218,175,55,0.05);border-bottom:1px solid rgba(218,175,55,0.12);padding:18px 60px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+  <div class="crew-banner-text">
+    <span class="crew-banner-title" style="font-family:'League Spartan',sans-serif;font-weight:900;font-size:0.75rem;letter-spacing:2px;text-transform:uppercase;color:#DAAF37">Collaborate With BLEUSKM Studios</span>
+    <span class="crew-banner-sub" style="font-size:0.8rem;color:rgba(234,223,207,0.4);margin-left:16px">Not an actor? Join our production crew.</span>
   </div>
-  <a href="/crew-application" style="display:inline-flex;align-items:center;background:#DAAF37;color:#0b0b0b;font-family:'League Spartan',sans-serif;font-weight:900;font-size:0.78rem;letter-spacing:3px;text-transform:uppercase;padding:18px 36px;text-decoration:none;white-space:nowrap;transition:background 0.2s" onmouseover="this.style.background='#b9892e'" onmouseout="this.style.background='#DAAF37'">Crew Application →</a>
+  <a href="/crew-application" class="crew-banner-btn" style="display:inline-flex;align-items:center;background:#DAAF37;color:#0b0b0b;font-family:'League Spartan',sans-serif;font-weight:900;font-size:0.78rem;letter-spacing:3px;text-transform:uppercase;padding:18px 36px;text-decoration:none;white-space:nowrap;transition:background 0.2s" onmouseover="this.style.background='#b9892e'" onmouseout="this.style.background='#DAAF37'">Crew Application →</a>
 </div>
 
 <div class="contact-layout">
@@ -114,24 +168,24 @@ main{flex:1}
   <div class="contact-left">
     <div class="contact-left-top">
       <span class="contact-eyebrow">BLEUSKM Studios</span>
-      <h1>Let's Build<br>Something<br><span>Real.</span></h1>
+      <h1>Let's Build<br> Something<br> <span>Real.</span></h1>
       <p class="contact-tagline">Every story starts with a conversation. Tell us what you're building and we'll explore the vision together.</p>
 
       <div class="contact-divider-line"></div>
 
-      <div class="contact-info-block">
+      <div class="contact-info-block info-email">
         <span class="contact-info-label">Email</span>
         <div class="contact-info-value"><a href="#" id="emailLink" style="color:rgba(234,223,207,0.7);text-decoration:none;transition:color 0.2s" onmouseover="this.style.color='#DAAF37'" onmouseout="this.style.color='rgba(234,223,207,0.7)'">clients@bleuskm.com</a></div>
       </div>
-      <div class="contact-info-block">
+      <div class="contact-info-block info-based">
         <span class="contact-info-label">Based In</span>
         <div class="contact-info-value">Dallas, Texas</div>
         <div class="contact-info-value">Los Angeles, California</div>
       </div>
-      <div class="contact-info-block">
+      <div class="contact-info-block info-casting">
         <span class="contact-info-label">Casting Inquiries</span>
         <div class="contact-info-value"><a href="/casting">Visit the Casting Portal →</a></div>
-        <div class="contact-info-value" style="margin-top:8px"><a href="/crew-application">Apply for Crew →</a></div>
+        <div class="contact-info-value info-crew-link" style="margin-top:8px"><a href="/crew-application">Apply for Crew →</a></div>
       </div>
     </div>
 
