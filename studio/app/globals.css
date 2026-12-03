@@ -369,3 +369,36 @@ code { font-size: 0.92em; background: var(--bg-2); border: 1px solid var(--line)
 .check input { margin-top: 3px; flex: none; width: auto; }
 fieldset.field { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; }
 fieldset.field legend { padding: 0 6px; font-size: 13px; }
+
+/* Marketing & Publicity */
+.clamp-4 { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; margin: 0 0 10px; }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; margin-top: 5px; border: 1px solid rgba(255, 255, 255, 0.15); }
+.pillar-list { list-style: none; margin: 0; padding: 0; }
+.pillar-list li { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.pillar-list li:last-child { border-bottom: 0; }
+.pillar-edit { list-style: none; margin: 0 0 12px; padding: 0; }
+.pillar-edit > li { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.pillar-edit > li.retired { opacity: 0.6; }
+.pillar-edit .form-grid { max-width: none; }
+.pillar-meta { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 0 12px; }
+.pillar-meta input[type="color"] { padding: 2px; height: 42px; cursor: pointer; }
+.add-pillar > summary { list-style: none; cursor: pointer; margin-top: 8px; }
+.add-pillar > summary::-webkit-details-marker { display: none; }
+.add-pillar[open] > summary { margin-bottom: 16px; }
+.brand-form { max-width: 860px; }
+.brand-read { margin: 12px 0; }
+.brand-read > div { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.brand-read dt { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.brand-read dd { margin: 0; white-space: pre-wrap; }
+.versions { list-style: none; margin: 0; padding: 0; }
+.versions > li { border-bottom: 1px solid var(--line); padding: 10px 0; }
+.versions summary { cursor: pointer; }
+.settings-stack { max-width: 860px; }
+.settings-stack > .msg { margin-bottom: 14px; }
+.preset-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.preset-form .field { flex: 1 1 320px; margin: 0; }
+.preset-form .msg { flex-basis: 100%; margin: 0; }
+@media (max-width: 640px) {
+  .facts { grid-template-columns: 1fr; gap: 2px; }
+  .facts dd { margin: 0 0 10px; }
+}

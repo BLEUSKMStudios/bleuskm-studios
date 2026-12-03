@@ -7,7 +7,9 @@ import { assertUuid } from "@/lib/hub/data";
 import { STUDIO_ONLY_SECTIONS } from "@/lib/sections";
 import { PRODUCTION_SECTIONS, MAIN_AREAS, cellName, type Grant } from "@/lib/hub/access";
 import { SECTION_LABEL, STATUS_LABEL, type ProductionStatus } from "@/lib/hub/labels";
-import { copyAccess, resendInvite, sendReset, setActive } from "@/lib/hub/user-actions";
+import { applyAccessPreset, copyAccess, resendInvite, sendReset, setActive } from "@/lib/hub/user-actions";
+import { ACCESS_PRESETS } from "@/lib/marketing/rules";
+import { HubForm, Submit } from "@/components/hub/HubForm";
 import { NoAccess, PageHead } from "@/components/hub/Page";
 import { ActionForm } from "@/components/hub/ActionForm";
 import { LocalTime } from "@/components/hub/LocalTime";
@@ -71,6 +73,23 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
           Each production row covers that production only. Edit includes View. Studio Overview and Productions show only the productions they have access to.
         </p>
         <AccessGrid userId={id} rows={rows} cols={cols} studioCols={[...MAIN_AREAS]} studioOnly={[...STUDIO_ONLY_SECTIONS]} initial={initial} />
+      </section>
+      <section className="panel" aria-labelledby="h-presets">
+        <h2 id="h-presets">Marketing &amp; Publicity presets</h2>
+        <p className="small">
+          A shortcut for the three Studio-level cells above (Marketing, Business Development, Publicity). Other sections and production rows are not changed,
+          and no preset lets anyone approve, publish or send: that stays with you.
+        </p>
+        <HubForm action={applyAccessPreset} className="preset-form">
+          <input type="hidden" name="user_id" value={id} />
+          <label className="field"><span>Preset</span>
+            <select name="preset" defaultValue="">
+              <option value="" disabled>Choose a preset</option>
+              {ACCESS_PRESETS.map((p) => <option key={p.key} value={p.key}>{p.label}: {p.summary}</option>)}
+            </select>
+          </label>
+          <Submit busy="Applying…">Apply preset</Submit>
+        </HubForm>
       </section>
       {others.length > 0 && (
         <section className="panel">

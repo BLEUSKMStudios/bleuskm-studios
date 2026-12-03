@@ -8,6 +8,7 @@ import { requireOwner, loadSession } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isUuid } from "@/lib/sections";
 import { diffGrants, readGrid, type Grant } from "./access.ts";
+import { presetByKey, withPreset } from "../marketing/rules.ts";
 
 export type ActionState = { error?: string; done?: string } | undefined;
 
@@ -147,4 +148,25 @@ export async function copyAccess(_: ActionState, form: FormData): Promise<Action
   revalidatePath(`/settings/users/${person.id}`);
   if (r.error) return { error: r.error };
   return { done: `${person.full_name} now has the same access as ${source.full_name}.` };
+}
+
+/**
+ * Applies a Marketing & Publicity access preset: only the three Studio-level
+ * cells (Marketing, Business Development, Publicity) change; every other
+ * grant stays as it is. Approval powers never come with a preset.
+ */
+export async function applyAccessPreset(_: ActionState, form: FormData): Promise<ActionState> {
+  { const blocked = writeBlockReason(); if (blocked) return { error: blocked }; }
+  await requireOwner();
+  const person = await target(text(form.get("user_id")));
+  if (!person) return { error: "That account can't be changed here." };
+  const preset = presetByKey(text(form.get("preset")));
+  if (!preset) return { error: "Choose a preset." };
+  const { supabase } = await loadSession();
+  const { data, error } = await supabase.from("access_grants").select("production_id, section_key, level").eq("user_id", person.id);
+  if (error) return { error: "Access couldn't be loaded." };
+  const r = await applyGrants(person.id, withPreset((data ?? []) as Grant[], preset));
+  revalidatePath(`/settings/users/${person.id}`);
+  if (r.error) return { error: r.error };
+  return { done: r.changed === 0 ? `${person.full_name} already matches “${preset.label}”.` : `Applied “${preset.label}” to ${person.full_name}. Other sections are unchanged.` };
 }
