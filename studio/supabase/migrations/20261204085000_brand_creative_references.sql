@@ -19,7 +19,8 @@ select
   || 'These references should guide BLEUSKM''s storytelling, aesthetics, and creative direction without directly imitating another artist''s work.',
   v.prohibited, v.instructions,
   'Creative references added at the director''s request (Dec 4, 2026). Everything else carried over unchanged.',
-  v.created_by
+  -- Credited to the studio owner, whose request this is.
+  coalesce((select p.id from public.profiles p where p.is_owner and p.status = 'active' order by p.created_at limit 1), v.created_by)
 from public.mkt_brand_versions v
 where v.is_current
   and nullif(btrim(coalesce(v.creative_references, '')), '') is null
