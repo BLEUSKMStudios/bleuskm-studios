@@ -3,7 +3,7 @@
 begin;
 \ir 00_helpers.sql
 
-select plan(33);
+select plan(36);
 
 \set O  '''00000000-0000-0000-0000-0000000000a0'''
 \set A  '''00000000-0000-0000-0000-0000000000a1'''
@@ -84,15 +84,24 @@ reset role;
 -- -------------------------------------------------------------------------
 -- Brand Intelligence: every save is a new version; history is kept
 -- -------------------------------------------------------------------------
-select is((select version || ':' || is_current from public.mkt_brand_versions), '1:true', 'The brief''s identity is version 1');
+select is((select string_agg(version || ':' || is_current, ',' order by version) from public.mkt_brand_versions), '1:false,2:true',
+  'The brief is version 1; the director''s Creative References are version 2');
+select is((select creative_references from public.mkt_brand_versions where version = 1), null, 'Version 1 is kept exactly as it was');
+select ok((select v2.creative_references like 'Boots Riley, Jordan Peele, Ryan Coogler, Donald Glover, and Vince Staples.%'
+             and v2.creative_references like '%without directly imitating another artist''s work.'
+           from public.mkt_brand_versions v2 where v2.version = 2), 'Version 2 holds the director''s Creative References');
+select ok((select (v1.identity, v1.voice, v1.visual_identity, v1.services, v1.audiences, v1.prohibited, v1.instructions)
+             is not distinct from (v2.identity, v2.voice, v2.visual_identity, v2.services, v2.audiences, v2.prohibited, v2.instructions)
+           from public.mkt_brand_versions v1, public.mkt_brand_versions v2 where v1.version = 1 and v2.version = 2),
+  'Every other Brand Intelligence field carries over unchanged');
 
 select tests.sign_in(:A);
 set local role authenticated;
 select lives_ok($$insert into public.mkt_brand_versions (identity, voice, version, is_current) values ('Updated identity', 'Updated voice', 99, false)$$,
   'Marketing Edit saves a new Brand Intelligence version');
-select is((select string_agg(version || ':' || is_current, ',' order by version) from public.mkt_brand_versions), '1:false,2:true',
+select is((select string_agg(version || ':' || is_current, ',' order by version) from public.mkt_brand_versions), '1:false,2:false,3:true',
   'The new version gets the next number and becomes current, whatever the form sent');
-select is((select created_by from public.mkt_brand_versions where version = 2), :A::uuid, 'The version records its author');
+select is((select created_by from public.mkt_brand_versions where version = 3), :A::uuid, 'The version records its author');
 select throws_ok($$update public.mkt_brand_versions set identity = 'Rewritten history' where version = 1$$, '42501', null,
   'Staff cannot rewrite a saved version');
 select throws_ok($$delete from public.mkt_brand_versions where version = 1$$, '42501', null, 'Staff cannot delete a version');

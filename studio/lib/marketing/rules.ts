@@ -237,7 +237,7 @@ export type ModuleStatus = { key: string; title: string; section: SectionKey; pr
 export const DEPARTMENT_MODULES: readonly ModuleStatus[] = [
   { key: "hq", title: "Marketing HQ", section: "marketing", pr: "1A", ready: true, href: "/marketing", what: "This overview." },
   { key: "brand", title: "Brand Intelligence & pillars", section: "marketing", pr: "1A", ready: true, href: "/marketing/brand", what: "Studio identity, voice, services, audiences and content pillars, versioned." },
-  { key: "campaigns", title: "Campaigns, idea bank & content", section: "marketing", pr: "1B", ready: false, what: "Seven campaign types, ideas, series, content items, director approval." },
+  { key: "campaigns", title: "Campaigns, Idea Bank, series & content", section: "marketing", pr: "1B", ready: true, href: "/marketing/content", what: "Seven campaign types, ideas, series, content items, director approval." },
   { key: "calendar", title: "Content Studio calendar", section: "marketing", pr: "1C", ready: false, what: "Month, week, list and campaign timeline views with drag and drop." },
   { key: "assets", title: "Asset Library", section: "marketing", pr: "1D", ready: false, what: "Private uploads, Drive and Canva links, rights and expiry." },
   { key: "publishing", title: "Publishing Hub & social analytics", section: "marketing", pr: "1E", ready: false, what: "Manual publishing with proof, newsletter hand-off, manual metrics." },
