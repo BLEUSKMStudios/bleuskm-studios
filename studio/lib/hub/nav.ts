@@ -59,6 +59,14 @@ export const NAV: readonly NavGroup[] = [
     ],
   },
   {
+    // One group of the same hub (not a separate dashboard). Access comes from
+    // the Marketing, Business Development and Publicity sections.
+    key: "marketing", label: "Marketing & Publicity", items: [
+      { key: "marketing-hq", label: "Marketing HQ", href: "/marketing", section: "marketing", alsoSections: ["business_dev", "publicity"] },
+      { key: "brand", label: "Brand Intelligence", href: "/marketing/brand", section: "marketing" },
+    ],
+  },
+  {
     key: "operations", label: "Studio Operations", items: [
       { key: "communications", label: "Communications", href: "/communications", section: "communications" },
       { key: "contacts", label: "Contacts", href: "/contacts", section: "contacts" },

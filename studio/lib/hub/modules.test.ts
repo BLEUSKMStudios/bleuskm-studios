@@ -112,7 +112,7 @@ test("checkScope: studio-only, production-only and either", () => {
 // Navigation
 // ---------------------------------------------------------------------------
 test("nav: lifecycle groups in order", () => {
-  assert.deepEqual(NAV.map((g) => g.label), ["Dashboard", "Development", "Pre-Production", "Production", "Post-Production", "Distribution", "Studio Operations"]);
+  assert.deepEqual(NAV.map((g) => g.label), ["Dashboard", "Development", "Pre-Production", "Production", "Post-Production", "Distribution", "Marketing & Publicity", "Studio Operations"]);
 });
 test("nav: the owner sees everything", () => {
   const all = NAV.flatMap((g) => g.items).length;

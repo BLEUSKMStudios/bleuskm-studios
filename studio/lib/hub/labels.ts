@@ -54,6 +54,9 @@ export const SECTION_LABEL: Record<string, string> = {
   post: "Post-Production",
   distribution: "Distribution",
   contacts: "Contacts",
+  marketing: "Marketing",
+  business_dev: "Business Development",
+  publicity: "Publicity",
   settings: "Settings",
 };
 

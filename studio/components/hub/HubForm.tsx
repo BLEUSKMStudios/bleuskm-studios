@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 
 type State = { error?: string; done?: string } | undefined;
@@ -20,6 +20,10 @@ export function HubForm({
     const r = await action(s, f);
     return { ...r, n: (s?.n ?? 0) + (r?.done ? 1 : 0) };
   }, undefined);
+  // On a long form the result sits above the fields, out of sight of the
+  // button that was pressed: bring it into view when it changes.
+  const msg = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { msg.current?.scrollIntoView({ block: "center", behavior: "smooth" }); }, [state]);
   return (
     <form
       action={formAction}
@@ -27,8 +31,8 @@ export function HubForm({
       key={resetOnDone ? state?.n ?? 0 : undefined}
       onSubmit={(e) => { if (confirm && !window.confirm(confirm)) e.preventDefault(); }}
     >
-      {state?.error && <p className="msg error wide" role="alert">{state.error}</p>}
-      {state?.done && <p className="msg wide" role="status">{state.done}</p>}
+      {state?.error && <p ref={msg} className="msg error wide" role="alert">{state.error}</p>}
+      {state?.done && <p ref={msg} className="msg wide" role="status">{state.done}</p>}
       {children}
     </form>
   );
