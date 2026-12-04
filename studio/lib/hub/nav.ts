@@ -63,6 +63,9 @@ export const NAV: readonly NavGroup[] = [
     // the Marketing, Business Development and Publicity sections.
     key: "marketing", label: "Marketing & Publicity", items: [
       { key: "marketing-hq", label: "Marketing HQ", href: "/marketing", section: "marketing", alsoSections: ["business_dev", "publicity"] },
+      { key: "content", label: "Content", href: "/marketing/content", section: "marketing" },
+      { key: "campaigns", label: "Campaigns", href: "/marketing/campaigns", section: "marketing" },
+      { key: "lab", label: "Idea Bank & Series", href: "/marketing/lab", section: "marketing" },
       { key: "brand", label: "Brand Intelligence", href: "/marketing/brand", section: "marketing" },
     ],
   },
@@ -86,6 +89,8 @@ export const NAV_ALIASES: Record<string, string> = {
   "/notes": "/tracking",
   "/administration": "/settings",
   "/onboarding": "/documents",
+  "/marketing/ideas": "/marketing/lab",
+  "/marketing/series": "/marketing/lab",
 };
 
 /** True when this person holds any grant on the section (any production or Studio level). */

@@ -29,10 +29,14 @@ export function SideNav({ groups }: { groups: NavGroup[] }) {
   };
   const alias = Object.keys(NAV_ALIASES).find((a) => path === a || path.startsWith(`${a}/`));
   const here = alias ? NAV_ALIASES[alias] : path;
-  const active = (href: string) => {
+  const matches = (href: string) => {
     if (href.includes("#")) return false;
     return href === "/" ? here === "/" : here === href || here.startsWith(`${href}/`);
   };
+  // Only the closest match is highlighted (Marketing HQ at /marketing, not
+  // also on /marketing/brand).
+  const best = groups.flatMap((g) => g.items.map((i) => i.href)).filter(matches).sort((a, b) => b.length - a.length)[0];
+  const active = (href: string) => href === best;
   return (
     <nav className="hub-nav" aria-label="Main">
       {groups.map((g) => {
