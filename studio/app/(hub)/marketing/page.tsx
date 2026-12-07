@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { aiConfigured, currentBrand, festivalDeadlines, marketingAccess, marketingSettings, pillars, recentInquiries } from "@/lib/marketing/data";
 import { DEPARTMENT_MODULES, MODEL_CHOICES } from "@/lib/marketing/rules";
+import { campaigns as campaignList, contentList, unusedIdeaCount } from "@/lib/marketing/content-data";
 import { formatDay, relativeDay, studioToday } from "@/lib/hub/dates";
 import { NoAccess, PageHead } from "@/components/hub/Page";
 import { LocalTime } from "@/components/hub/LocalTime";
@@ -21,13 +22,19 @@ export default async function MarketingHQ() {
   const canBusiness = access.business_dev !== "none";
   const today = studioToday();
 
-  const [brand, pillarList, settings, inquiries, festivals] = await Promise.all([
+  const [brand, pillarList, settings, inquiries, festivals, review, ideaCount, camps] = await Promise.all([
     canMarketing ? currentBrand() : null,
     canMarketing ? pillars() : [],
     marketingSettings(),
     canBusiness ? recentInquiries() : null,
     access.distribution ? festivalDeadlines() : null,
+    canMarketing ? contentList({ status: "open", sort: "planned", limit: 200 }) : [],
+    canMarketing ? unusedIdeaCount() : 0,
+    canMarketing ? campaignList() : [],
   ]);
+  const waiting = review.filter((c) => c.status === "in_review");
+  const upcoming = review.filter((c) => c.status !== "in_review" && c.planned_at).slice(0, 6);
+  const activeCampaigns = camps.filter((c) => c.status === "active").length;
   const activePillars = pillarList.filter((p) => p.active);
   const ai = aiConfigured();
 
@@ -41,6 +48,9 @@ export default async function MarketingHQ() {
         {canMarketing && <div className="stat"><span className="stat-n">{brand ? `v${brand.version}` : "—"}</span><span className="stat-l">Brand Intelligence version</span></div>}
         {canMarketing && <div className="stat"><span className="stat-n">{activePillars.length}</span><span className="stat-l">Active content pillars</span></div>}
         {settings && <div className="stat"><span className="stat-n">{settings.posting_target_min === settings.posting_target_max ? settings.posting_target_min : `${settings.posting_target_min}–${settings.posting_target_max}`}</span><span className="stat-l">Posts per week (target)</span></div>}
+        {canMarketing && <div className="stat"><span className="stat-n">{waiting.length}</span><span className="stat-l">Content waiting for approval</span></div>}
+        {canMarketing && settings && <div className="stat"><span className="stat-n">{ideaCount}</span><span className="stat-l">Unused ideas (minimum {settings.idea_bank_threshold})</span></div>}
+        {canMarketing && <div className="stat"><span className="stat-n">{activeCampaigns}</span><span className="stat-l">Active campaigns</span></div>}
         {inquiries && <div className="stat"><span className="stat-n">{inquiries.last30}</span><span className="stat-l">Website project inquiries, last 30 days</span></div>}
       </div>
 
@@ -66,6 +76,27 @@ export default async function MarketingHQ() {
                 {activePillars.map((p) => (
                   <li key={p.id}><span className="swatch" style={{ background: p.color }} aria-hidden="true" /><span><strong>{p.name}</strong>{p.description && <span className="small block">{p.description}</span>}</span></li>
                 ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      )}
+
+      {canMarketing && (
+        <div className="split">
+          <section className="panel" aria-labelledby="h-waiting">
+            <div className="panel-head"><h2 id="h-waiting">Waiting for approval</h2><Link className="link small" href="/marketing/content?status=in_review">All</Link></div>
+            {waiting.length === 0 ? <div className="empty-state"><p className="small">Nothing is waiting for approval.</p></div> : (
+              <ul className="activity">
+                {waiting.slice(0, 6).map((c) => <li key={c.id}><Link href={`/marketing/content/${c.id}`}>{c.title}</Link><span className="small">{c.submitted_at ? <LocalTime iso={c.submitted_at} /> : null}</span></li>)}
+              </ul>
+            )}
+          </section>
+          <section className="panel" aria-labelledby="h-upcoming">
+            <div className="panel-head"><h2 id="h-upcoming">Planned content</h2><Link className="link small" href="/marketing/content?status=open">Open work</Link></div>
+            {upcoming.length === 0 ? <div className="empty-state"><p className="small">No content has a planned date yet. <Link className="link" href="/marketing/content">Plan some</Link>.</p></div> : (
+              <ul className="activity">
+                {upcoming.map((c) => <li key={c.id}><Link href={`/marketing/content/${c.id}`}>{c.title}</Link><span className="small"><LocalTime iso={c.planned_at!} /></span></li>)}
               </ul>
             )}
           </section>

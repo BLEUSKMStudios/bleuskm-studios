@@ -84,6 +84,29 @@ jobs:
           echo "New headshot label live: yes"
           echo "$js" | grep -q "IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp'" && echo "Headshot picker no longer asks for HEIC: yes"
           echo "$js" | grep -q 'is in HEIC format' && echo "HEIC message present: yes"
+      - name: Marketing & Publicity 1A is live (signed out, read-only)
+        run: |
+          fail=0
+          for p in /marketing /marketing/brand /settings/marketing; do
+            out=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$STUDIO$p")
+            echo "$p signed out: $out"
+            case "$out" in 30[0-9]*login*) ;; *) fail=1;; esac
+          done
+          key=$(grep -oE "publishableKey: *'[^']+'" shared/casting-config.js | sed -E "s/.*'([^']+)'/\1/")
+          for t in mkt_settings mkt_brand_versions mkt_pillars; do
+            body=$(curl -s "$SB/rest/v1/$t?select=id&limit=1" -H "apikey: $key")
+            code=$(echo "$body" | python3 -c 'import json,sys
+          try: d=json.load(sys.stdin)
+          except Exception: d=None
+          print(d.get("code") if isinstance(d,dict) else ("rows" if isinstance(d,list) else "unreadable"))')
+            case "$code" in
+              42501) echo "$t: exists and is closed to signed-out visitors";;
+              rows) if [ "$body" = "[]" ]; then echo "$t: exists, nothing visible signed out"; else echo "::error::$t returned rows signed out"; fail=1; fi;;
+              PGRST205|42P01) echo "::error::$t not found (migration not applied yet)"; fail=1;;
+              *) echo "$t: unexpected answer ($code)"; fail=1;;
+            esac
+          done
+          exit $fail
       - name: Check the studio.bleuskm.com address (read-only, no secret sent)
         continue-on-error: true
         run: |

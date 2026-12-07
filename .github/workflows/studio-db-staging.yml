@@ -1,4 +1,6 @@
-# Applies Studio OS database migrations to the Supabase project (the live Studio OS database; the environment is named "supabase-staging").
+# Applies Studio OS database migrations to the LIVE Studio OS database (Supabase
+# project "BLEUSKM Studio OS"). The GitHub environment is named "supabase-staging"
+# for historical reasons only: approving it changes the live database.
 #
 # Runs when migration files change on main or the Studio OS development
 # branch. On the development branch the deploy job runs only for a commit whose
@@ -7,7 +9,7 @@
 # in the protected "supabase-staging" environment until Zaria approves it
 # (GitHub: "Review deployments"). The database password lives only in that
 # environment and are released only after approval.
-name: Studio OS database (staging)
+name: Studio OS LIVE database (environment named supabase-staging)
 
 on:
   push:
@@ -52,7 +54,7 @@ jobs:
         run: studio/supabase/scripts/test-database.sh
 
   deploy:
-    name: Apply migrations to staging (needs approval)
+    name: Apply migrations to the LIVE Studio OS database (needs approval)
     needs: test
     if: >-
       github.event_name == 'workflow_dispatch' ||

@@ -398,6 +398,22 @@ fieldset.field legend { padding: 0 6px; font-size: 13px; }
 .preset-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
 .preset-form .field { flex: 1 1 320px; margin: 0; }
 .preset-form .msg { flex-basis: 100%; margin: 0; }
+.idea-grid { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.idea-grid > li { margin: 0; }
+.idea-grid h3 { margin: 0 0 6px; font-size: 17px; }
+.idea-grid h3 a { color: var(--text); text-decoration: none; }
+.idea-grid h3 a:hover { color: var(--gold-2); }
+.idea-grid .tag-sm { margin-left: 0; margin-right: 4px; }
+.idea-hook { font-style: italic; margin: 6px 0; }
+.variant-list { list-style: none; margin: 0; padding: 0; }
+.variant-list > li { padding: 12px 0 16px; border-bottom: 1px solid var(--line); }
+.variant-list > li:last-child { border-bottom: 0; }
+.variant-list h3 { margin: 0 0 10px; font-size: 16px; }
+.variant-list .form-grid { max-width: none; }
+.checks { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.checks legend { font-size: 13px; font-weight: 600; margin-bottom: 6px; padding: 0; }
+.checks .check { margin: 0; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
 @media (max-width: 640px) {
   .facts { grid-template-columns: 1fr; gap: 2px; }
   .facts dd { margin: 0 0 10px; }
