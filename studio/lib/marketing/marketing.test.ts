@@ -48,7 +48,7 @@ test("menu: the Marketing & Publicity group sits between Distribution and Studio
 
 test("menu: nobody without a grant sees the group; the owner always does", () => {
   assert.equal(navFor(false, []).some((g) => g.key === "marketing"), false);
-  assert.deepEqual(navFor(true, []).find((g) => g.key === "marketing")!.items.map((i) => i.key), ["marketing-hq", "content", "campaigns", "lab", "brand"]);
+  assert.deepEqual(navFor(true, []).find((g) => g.key === "marketing")!.items.map((i) => i.key), ["marketing-hq", "content", "calendar", "campaigns", "lab", "brand"]);
 });
 
 test("menu: Business Development or Publicity alone opens HQ, not Brand Intelligence", () => {
@@ -57,7 +57,7 @@ test("menu: Business Development or Publicity alone opens HQ, not Brand Intellig
     assert.deepEqual(g?.items.map((i) => i.key), ["marketing-hq"], s);
   }
   const m = navFor(false, [{ production_id: null, section_key: "marketing", level: "view" }]).find((x) => x.key === "marketing");
-  assert.deepEqual(m?.items.map((i) => i.key), ["marketing-hq", "content", "campaigns", "lab", "brand"]);
+  assert.deepEqual(m?.items.map((i) => i.key), ["marketing-hq", "content", "calendar", "campaigns", "lab", "brand"]);
 });
 
 test("menu: marketing pages highlight their group", () => {
