@@ -2,6 +2,7 @@ import Link from "next/link";
 import { aiConfigured, currentBrand, festivalDeadlines, marketingAccess, marketingSettings, pillars, recentInquiries } from "@/lib/marketing/data";
 import { DEPARTMENT_MODULES, MODEL_CHOICES } from "@/lib/marketing/rules";
 import { campaigns as campaignList, contentList, unusedIdeaCount } from "@/lib/marketing/content-data";
+import { reminders } from "@/lib/marketing/calendar-rules";
 import { formatDay, relativeDay, studioToday } from "@/lib/hub/dates";
 import { NoAccess, PageHead } from "@/components/hub/Page";
 import { LocalTime } from "@/components/hub/LocalTime";
@@ -33,7 +34,9 @@ export default async function MarketingHQ() {
     canMarketing ? campaignList() : [],
   ]);
   const waiting = review.filter((c) => c.status === "in_review");
-  const upcoming = review.filter((c) => c.status !== "in_review" && c.planned_at).slice(0, 6);
+  const nowIso = new Date().toISOString();
+  const upcoming = review.filter((c) => c.status !== "in_review" && c.planned_at && c.planned_at >= nowIso).slice(0, 6);
+  const notices = reminders(review, nowIso);
   const activeCampaigns = camps.filter((c) => c.status === "active").length;
   const activePillars = pillarList.filter((p) => p.active);
   const ai = aiConfigured();
@@ -82,6 +85,15 @@ export default async function MarketingHQ() {
         </div>
       )}
 
+      {canMarketing && notices.length > 0 && (
+        <section className="panel reminders" aria-labelledby="h-reminders">
+          <div className="panel-head"><h2 id="h-reminders">Needs attention ({notices.length})</h2><Link className="link small" href="/marketing/calendar?view=list">Calendar</Link></div>
+          <ul className="activity">
+            {notices.slice(0, 5).map((n) => <li key={`${n.id}${n.text}`}><span><Link className="link" href={`/marketing/content/${n.id}`}>{n.title}</Link><span className="small block">{n.text}</span></span><span className={`tag tag-sm tone-${n.tone}`}>{n.tone === "bad" ? "Overdue" : "Soon"}</span></li>)}
+          </ul>
+        </section>
+      )}
+
       {canMarketing && (
         <div className="split">
           <section className="panel" aria-labelledby="h-waiting">
@@ -93,7 +105,7 @@ export default async function MarketingHQ() {
             )}
           </section>
           <section className="panel" aria-labelledby="h-upcoming">
-            <div className="panel-head"><h2 id="h-upcoming">Planned content</h2><Link className="link small" href="/marketing/content?status=open">Open work</Link></div>
+            <div className="panel-head"><h2 id="h-upcoming">Planned content</h2><Link className="link small" href="/marketing/calendar">Calendar</Link></div>
             {upcoming.length === 0 ? <div className="empty-state"><p className="small">No content has a planned date yet. <Link className="link" href="/marketing/content">Plan some</Link>.</p></div> : (
               <ul className="activity">
                 {upcoming.map((c) => <li key={c.id}><Link href={`/marketing/content/${c.id}`}>{c.title}</Link><span className="small"><LocalTime iso={c.planned_at!} /></span></li>)}

@@ -12,7 +12,7 @@ import { ContentFields } from "@/components/marketing/Fields";
 export const metadata = { title: "Content · BLEUSKM Studio OS" };
 
 // Content: every post, article and newsletter from idea to published, with
-// search, filters and sorting. The calendar and week views arrive in PR 1C.
+// search, filters and sorting. The calendar views are at /marketing/calendar.
 export default async function ContentPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const access = await marketingAccess();
   if (access.marketing === "none") return <NoAccess what="Content" />;
@@ -25,7 +25,9 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHead title="Content" lead={<><Link className="link" href="/marketing">Marketing HQ</Link> · every post, article and newsletter, from idea to published. Only you can approve content; nothing is posted from here.</>} />
+      <PageHead title="Content" lead={<><Link className="link" href="/marketing">Marketing HQ</Link> · every post, article and newsletter, from idea to published. Only you can approve content; nothing is posted from here.</>}>
+        <Link className="btn btn-inline btn-quiet" href="/marketing/calendar">Calendar</Link>
+      </PageHead>
       {sp.deleted && <p className="msg" role="status">Deleted. Its draft history and approval log are kept.</p>}
 
       <section className="panel">
@@ -76,7 +78,7 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
       </section>
 
       {canEdit && (
-        <details className="panel add-panel" open={rows.length === 0 && !filtered}>
+        <details id="new" className="panel add-panel" open={rows.length === 0 && !filtered}>
           <summary><span className="btn btn-inline">New content</span></summary>
           <HubForm action={createContent} className="form-grid">
             <ContentFields pillars={ch.pillars} series={ch.series} campaigns={ch.campaigns} productions={ch.productions} />

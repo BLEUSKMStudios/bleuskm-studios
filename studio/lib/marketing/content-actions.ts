@@ -9,6 +9,8 @@ import { writeBlockReason } from "@/lib/hub/env";
 import {
   CONTENT_STATUSES, canMove, parseCampaign, parseContent, parseIdea, parsePublicUrl, parseSeries, parseVariant,
 } from "./content-rules.ts";
+import { canReschedule, parseDay, rescheduledIso } from "./calendar-rules.ts";
+import { formatDay } from "@/lib/hub/dates";
 
 // Campaigns, the idea bank, series and content. Every action checks again on
 // the server: who is signed in, whether this deployment may save, and the
@@ -338,6 +340,32 @@ export async function markPublished(_: ActionState, form: FormData): Promise<Act
   if (error || !data?.length) return { error: dbError(error, "It couldn't be marked published.") };
   refresh();
   return { done: "Marked published, with the link recorded." };
+}
+
+/**
+ * Moves content to another day on the calendar, keeping its time of day
+ * (studio time). An empty day takes it off the calendar. Only the date
+ * changes: the approved wording, its fingerprint and the approval stay as
+ * they are. Published, archived, cancelled and rejected content keep their date.
+ */
+export async function rescheduleContent(_: ActionState, form: FormData): Promise<ActionState> {
+  const g = await guard();
+  if (g) return { error: g };
+  const id = text(form.get("id"));
+  const rawDay = text(form.get("day"));
+  if (!isUuid(id)) return { error: "Unknown content." };
+  const day = rawDay ? parseDay(rawDay) : null;
+  if (rawDay && !day) return { error: "That isn't a date." };
+  const { supabase } = await loadSession();
+  const { data: cur } = await supabase.from("mkt_content").select("status, planned_at, title").eq("id", id).maybeSingle();
+  if (!cur) return { error: "That content wasn't found." };
+  if (!canReschedule(cur.status as string)) return { error: `“${cur.title}” is ${String(cur.status).replace(/_/g, " ")}, so its date stays as it is.` };
+  const planned_at = day ? rescheduledIso(cur.planned_at as string | null, day) : null;
+  if (day && !planned_at) return { error: "That isn't a date." };
+  const { data, error } = await supabase.from("mkt_content").update({ planned_at }).eq("id", id).select("id");
+  if (error || !data?.length) return { error: dbError(error, "The new date couldn't be saved.") };
+  refresh();
+  return { done: day ? `Moved “${cur.title}” to ${formatDay(day)}.` : `“${cur.title}” is off the calendar now.` };
 }
 
 const CONTENT_COPY = "title, category, custom_category, pillar_id, series_id, campaign_id, production_id, notes";
