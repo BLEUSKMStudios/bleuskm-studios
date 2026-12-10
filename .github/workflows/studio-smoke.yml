@@ -112,6 +112,15 @@ jobs:
           [ "$code" = 200 ] && fail=1
           body=$(curl -s -X POST "$SB/storage/v1/object/list/marketing-assets" -H "apikey: $key" -H "Authorization: Bearer $key" -H 'Content-Type: application/json' -d '{"prefix":"","limit":5}')
           if [ "$body" = "[]" ] || echo "$body" | grep -qiE 'not found|unauthorized|denied|error'; then echo "marketing-assets signed-out listing: nothing visible"; else echo "::error::marketing-assets listing visible signed out"; fail=1; fi
+          # The browser uploads straight to Supabase Storage: the live endpoint must accept
+          # a cross-site PUT from Studio OS (preflight only; nothing is uploaded).
+          for origin in "$STUDIO" https://studio.bleuskm.com; do
+            h=$(curl -s -o /dev/null -D - -X OPTIONS "$SB/storage/v1/object/upload/sign/marketing-assets/check/1-check.jpg" -H "Origin: $origin" -H 'Access-Control-Request-Method: PUT' -H 'Access-Control-Request-Headers: content-type,x-upsert')
+            allow=$(echo "$h" | tr -d '\r' | grep -i '^access-control-allow-origin:' | cut -d' ' -f2)
+            methods=$(echo "$h" | tr -d '\r' | grep -i '^access-control-allow-methods:' | cut -d' ' -f2-)
+            echo "Upload preflight from $origin: allow-origin=${allow:-none} methods=${methods:-none}"
+            case "$allow" in "*"|"$origin") ;; *) echo "::error::browser uploads from $origin would be blocked"; fail=1;; esac
+          done
           exit $fail
       - name: Check the studio.bleuskm.com address (read-only, no secret sent)
         continue-on-error: true
