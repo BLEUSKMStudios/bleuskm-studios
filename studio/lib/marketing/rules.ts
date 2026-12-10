@@ -239,7 +239,7 @@ export const DEPARTMENT_MODULES: readonly ModuleStatus[] = [
   { key: "brand", title: "Brand Intelligence & pillars", section: "marketing", pr: "1A", ready: true, href: "/marketing/brand", what: "Studio identity, voice, services, audiences and content pillars, versioned." },
   { key: "campaigns", title: "Campaigns, Idea Bank, series & content", section: "marketing", pr: "1B", ready: true, href: "/marketing/content", what: "Seven campaign types, ideas, series, content items, director approval." },
   { key: "calendar", title: "Content Studio calendar", section: "marketing", pr: "1C", ready: true, href: "/marketing/calendar", what: "Month, week, list and campaign timeline views with drag and drop." },
-  { key: "assets", title: "Asset Library", section: "marketing", pr: "1D", ready: false, what: "Private uploads, Drive and Canva links, rights and expiry." },
+  { key: "assets", title: "Asset Library", section: "marketing", pr: "1D", ready: true, href: "/marketing/assets", what: "Private uploads, Drive and Canva links, production files, provenance, rights, credits and versions. Director only for now." },
   { key: "publishing", title: "Publishing Hub & social analytics", section: "marketing", pr: "1E", ready: false, what: "Manual publishing with proof, newsletter hand-off, manual metrics." },
   { key: "lab", title: "Creative Lab (AI)", section: "marketing", pr: "1F", ready: false, what: "AI ideas and drafts within your cap; needs the Anthropic key." },
   { key: "clients", title: "Clients & Deals", section: "business_dev", pr: "2A–2C", ready: false, what: "Leads, website inquiries, outreach, proposals, deals and revenue." },

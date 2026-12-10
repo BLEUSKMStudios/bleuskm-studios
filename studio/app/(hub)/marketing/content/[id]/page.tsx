@@ -16,6 +16,8 @@ import { HubForm, Submit } from "@/components/hub/HubForm";
 import { ActionForm } from "@/components/hub/ActionForm";
 import { LocalTime } from "@/components/hub/LocalTime";
 import { ContentFields, VariantFields } from "@/components/marketing/Fields";
+import { AttachedAssets } from "@/components/marketing/assets/AttachedAssets";
+import { contentLocked } from "@/lib/marketing/asset-rules";
 
 export const metadata = { title: "Content · BLEUSKM Studio OS" };
 
@@ -145,6 +147,9 @@ export default async function ContentItem({ params, searchParams }: { params: Pr
           </details>
         )}
       </section>
+
+      <AttachedAssets target="content" id={id} isOwner={access.isOwner} canEdit={canEdit}
+        lockedReason={contentLocked(c.status) ? `Media is locked while this content is ${st.label.toLowerCase()}, so the approved post can't change underneath its approval. Bring it back to draft to change it.` : null} />
 
       <section className="panel" aria-labelledby="h-details">
         <h2 id="h-details">Details</h2>

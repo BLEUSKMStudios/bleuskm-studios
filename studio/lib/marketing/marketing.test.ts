@@ -48,7 +48,7 @@ test("menu: the Marketing & Publicity group sits between Distribution and Studio
 
 test("menu: nobody without a grant sees the group; the owner always does", () => {
   assert.equal(navFor(false, []).some((g) => g.key === "marketing"), false);
-  assert.deepEqual(navFor(true, []).find((g) => g.key === "marketing")!.items.map((i) => i.key), ["marketing-hq", "content", "calendar", "campaigns", "lab", "brand"]);
+  assert.deepEqual(navFor(true, []).find((g) => g.key === "marketing")!.items.map((i) => i.key), ["marketing-hq", "content", "calendar", "campaigns", "assets", "lab", "brand"]);
 });
 
 test("menu: Business Development or Publicity alone opens HQ, not Brand Intelligence", () => {

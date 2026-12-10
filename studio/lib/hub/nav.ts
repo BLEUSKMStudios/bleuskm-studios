@@ -66,6 +66,8 @@ export const NAV: readonly NavGroup[] = [
       { key: "content", label: "Content", href: "/marketing/content", section: "marketing" },
       { key: "calendar", label: "Content calendar", href: "/marketing/calendar", section: "marketing" },
       { key: "campaigns", label: "Campaigns", href: "/marketing/campaigns", section: "marketing" },
+      // Director only for now (Row Level Security allows only the owner).
+      { key: "assets", label: "Asset Library", href: "/marketing/assets", section: "marketing", ownerOnly: true },
       { key: "lab", label: "Idea Bank & Series", href: "/marketing/lab", section: "marketing" },
       { key: "brand", label: "Brand Intelligence", href: "/marketing/brand", section: "marketing" },
     ],

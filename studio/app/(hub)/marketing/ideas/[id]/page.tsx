@@ -11,6 +11,7 @@ import { HubForm, Submit } from "@/components/hub/HubForm";
 import { ActionForm } from "@/components/hub/ActionForm";
 import { LocalTime } from "@/components/hub/LocalTime";
 import { IdeaFields } from "@/components/marketing/Fields";
+import { AttachedAssets } from "@/components/marketing/assets/AttachedAssets";
 
 export const metadata = { title: "Idea · BLEUSKM Studio OS" };
 
@@ -65,6 +66,8 @@ export default async function IdeaPage({ params, searchParams }: { params: Promi
         )}
         <p className="small">Added <LocalTime iso={i.created_at} />{i.origin === "ai" ? " by the Creative Lab" : ""} · last changed <LocalTime iso={i.updated_at} /></p>
       </section>
+
+      <AttachedAssets target="idea" id={id} isOwner={access.isOwner} canEdit={canEdit} />
 
       {canEdit && (
         <section className="panel">
