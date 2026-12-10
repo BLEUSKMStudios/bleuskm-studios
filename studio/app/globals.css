@@ -554,3 +554,25 @@ fieldset.field legend { padding: 0 6px; font-size: 13px; }
 .asset-more-body { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .asset-more-body .field { margin-bottom: 0; min-width: 150px; }
 @media (max-width: 640px) { .asset-more-body .field { flex: 1 1 140px; min-width: 0; } }
+
+/* Asset Library: clearer upload steps (QA, Dec 10) */
+.step-title { display: flex; align-items: center; gap: 8px; font-weight: 700; margin: 4px 0 10px; color: var(--text); }
+.step-n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--gold); color: #111; font-size: 12px; font-weight: 800; flex: none; }
+.drop-zone .step-title { justify-content: center; }
+.upload-item-row { display: flex; gap: 12px; align-items: flex-start; }
+.upload-item-main { flex: 1; min-width: 0; }
+.upload-thumb { width: 72px; height: 72px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--bg-2); flex: none; }
+.upload-thumb.is-icon { display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--muted, #aaa); }
+.upload-bar { position: sticky; bottom: 0; z-index: 5; margin-top: 12px; padding: 12px 0 14px; background: linear-gradient(to bottom, transparent, var(--surface) 14px); }
+.upload-bar .msg { margin: 0 0 8px; }
+.asset-section { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 14px; margin: 4px 0 14px; background: var(--bg-2); }
+.asset-section > summary { cursor: pointer; list-style: revert; padding: 4px 0; }
+.asset-section[open] > summary { margin-bottom: 10px; }
+.asset-section-body { max-width: none; }
+@media (max-width: 720px) { .upload-thumb { width: 56px; height: 56px; } }
+.upload-bar .form-actions { align-items: center; }
+.upload-bar .btn { white-space: nowrap; }
+@media (max-width: 720px) {
+  .upload-bar .msg { font-size: 13px; padding: 8px 10px; }
+  .upload-bar .form-actions .small { font-size: 12px; }
+}
