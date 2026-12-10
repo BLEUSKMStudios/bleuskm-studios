@@ -15,6 +15,9 @@ drop function if exists private.mkt_asset_version_after();
 drop function if exists private.mkt_asset_version_keep();
 drop function if exists private.mkt_asset_link_guard();
 drop function if exists private.mkt_link_kind(text);
+-- Hosted Supabase blocks direct deletes from storage tables unless this is
+-- set for the transaction; the bucket is removed only if it is already empty.
+set local storage.allow_delete_query = 'true';
 delete from storage.buckets where id = 'marketing-assets'
   and not exists (select 1 from storage.objects where bucket_id = 'marketing-assets');
 commit;
