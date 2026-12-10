@@ -548,3 +548,9 @@ fieldset.field legend { padding: 0 6px; font-size: 13px; }
   .provenance-pick { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .progress > div { transition: none; } }
+.asset-more { flex: 1 1 100%; }
+.asset-more > summary { list-style: none; display: inline-block; margin-bottom: 10px; }
+.asset-more > summary::-webkit-details-marker { display: none; }
+.asset-more-body { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.asset-more-body .field { margin-bottom: 0; min-width: 150px; }
+@media (max-width: 640px) { .asset-more-body .field { flex: 1 1 140px; min-width: 0; } }

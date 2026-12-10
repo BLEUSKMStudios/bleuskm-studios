@@ -23,6 +23,9 @@ export default async function AssetLibrary({ searchParams }: { searchParams: Pro
   const blocked = writeBlockReason();
   const today = studioToday();
   const isFiltered = filtered(f);
+  const moreCount = [f.media, f.category, f.usage, f.production, f.campaign, f.series, f.service, f.client, f.mood, f.source].filter(Boolean).length
+    + (f.status !== "active" ? 1 : 0) + (f.sort !== "newest" ? 1 : 0);
+  const moreOpen = moreCount > 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const sel = (name: string, label: string, value: string, opts: readonly { key: string; label: string }[] | { id: string; name: string }[]) => (
     <label className="field"><span>{label}</span>
@@ -55,6 +58,9 @@ export default async function AssetLibrary({ searchParams }: { searchParams: Pro
             <form className="inline-form asset-filters" action="/marketing/assets" role="search">
               <label className="field" style={{ flex: "1 1 240px" }}><span>Search</span><input name="q" defaultValue={f.q} placeholder="Title, description, client, creator, tag" /></label>
               {sel("provenance", "What it is", f.provenance, PROVENANCE)}
+              <details className="asset-more" open={moreOpen}>
+                <summary className="btn btn-inline btn-quiet">More filters{moreCount ? ` (${moreCount})` : ""}</summary>
+                <div className="asset-more-body">
               {sel("media", "Media type", f.media, MEDIA_TYPES)}
               {sel("category", "Category", f.category, ASSET_CATEGORIES)}
               {sel("usage", "Usage", f.usage, USAGE_RIGHTS)}
@@ -89,6 +95,8 @@ export default async function AssetLibrary({ searchParams }: { searchParams: Pro
                   <option value="title">Title</option>
                 </select>
               </label>
+                </div>
+              </details>
               <button className="btn btn-inline" type="submit">Search</button>
               {isFiltered && <Link className="link" href="/marketing/assets">Clear</Link>}
             </form>
