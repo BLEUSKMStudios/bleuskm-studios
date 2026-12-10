@@ -13,6 +13,7 @@ import { HubForm, Submit } from "@/components/hub/HubForm";
 import { ActionForm } from "@/components/hub/ActionForm";
 import { LocalTime } from "@/components/hub/LocalTime";
 import { CampaignFields } from "@/components/marketing/Fields";
+import { AttachedAssets } from "@/components/marketing/assets/AttachedAssets";
 
 export const metadata = { title: "Campaign · BLEUSKM Studio OS" };
 
@@ -101,6 +102,8 @@ export default async function CampaignPage({ params, searchParams }: { params: P
           </ul>
         )}
       </section>
+
+      <AttachedAssets target="campaign" id={id} isOwner={access.isOwner} canEdit={canEdit} />
 
       <section className="panel">
         <h2>Related contacts and email campaigns</h2>
