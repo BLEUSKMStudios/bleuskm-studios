@@ -84,16 +84,16 @@ jobs:
           echo "New headshot label live: yes"
           echo "$js" | grep -q "IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp'" && echo "Headshot picker no longer asks for HEIC: yes"
           echo "$js" | grep -q 'is in HEIC format' && echo "HEIC message present: yes"
-      - name: Marketing & Publicity 1A to 1C are live (signed out, read-only)
+      - name: Marketing & Publicity 1A to 1D are live (signed out, read-only)
         run: |
           fail=0
-          for p in /marketing /marketing/brand /settings/marketing /marketing/content /marketing/calendar /marketing/campaigns /marketing/lab; do
+          for p in /marketing /marketing/brand /settings/marketing /marketing/content /marketing/calendar /marketing/campaigns /marketing/lab /marketing/assets /marketing/assets/new; do
             out=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$STUDIO$p")
             echo "$p signed out: $out"
             case "$out" in 30[0-9]*login*) ;; *) fail=1;; esac
           done
           key=$(grep -oE "publishableKey: *'[^']+'" shared/casting-config.js | sed -E "s/.*'([^']+)'/\1/")
-          for t in mkt_settings mkt_brand_versions mkt_pillars mkt_campaigns mkt_campaign_links mkt_series mkt_ideas mkt_content mkt_content_variants mkt_content_revisions mkt_approvals; do
+          for t in mkt_settings mkt_brand_versions mkt_pillars mkt_campaigns mkt_campaign_links mkt_series mkt_ideas mkt_content mkt_content_variants mkt_content_revisions mkt_approvals mkt_assets mkt_asset_versions mkt_asset_credits mkt_asset_links; do
             body=$(curl -s "$SB/rest/v1/$t?select=id&limit=1" -H "apikey: $key")
             code=$(echo "$body" | python3 -c 'import json,sys
           try: d=json.load(sys.stdin)
@@ -106,6 +106,12 @@ jobs:
               *) echo "$t: unexpected answer ($code)"; fail=1;;
             esac
           done
+          # Asset Library files: the bucket must be private to signed-out visitors.
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$SB/storage/v1/object/public/marketing-assets/check.jpg")
+          echo "marketing-assets public file URL: $code (anything but 200 = not public)"
+          [ "$code" = 200 ] && fail=1
+          body=$(curl -s -X POST "$SB/storage/v1/object/list/marketing-assets" -H "apikey: $key" -H "Authorization: Bearer $key" -H 'Content-Type: application/json' -d '{"prefix":"","limit":5}')
+          if [ "$body" = "[]" ] || echo "$body" | grep -qiE 'not found|unauthorized|denied|error'; then echo "marketing-assets signed-out listing: nothing visible"; else echo "::error::marketing-assets listing visible signed out"; fail=1; fi
           exit $fail
       - name: Check the studio.bleuskm.com address (read-only, no secret sent)
         continue-on-error: true
