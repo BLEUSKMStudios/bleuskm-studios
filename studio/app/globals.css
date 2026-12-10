@@ -576,3 +576,4 @@ fieldset.field legend { padding: 0 6px; font-size: 13px; }
   .upload-bar .msg { font-size: 13px; padding: 8px 10px; }
   .upload-bar .form-actions .small { font-size: 12px; }
 }
+.empty-state ul { display: inline-block; text-align: left; margin: 4px auto 8px; padding-left: 18px; }

@@ -130,7 +130,6 @@ export function AssetUploader({ ch }: { ch: AssetChoices }) {
                   {i.state === "uploading" && <button type="button" className="btn btn-inline btn-quiet" onClick={() => aborts.current.get(i.key)?.()}>Cancel</button>}
                   {i.state === "failed" && !busy && <button type="button" className="btn btn-inline btn-quiet" onClick={() => void start(i)}>Try again</button>}
                   {(i.state === "ready" || i.state === "failed") && !busy && <button type="button" className="btn btn-inline btn-quiet" onClick={() => setItems((l) => l.filter((x) => x.key !== i.key))}>Remove</button>}
-                  {i.state === "done" && i.id && <Link className="link" href={`/marketing/assets/${i.id}`}>Open</Link>}
                 </div>
               </div>
               {i.problem ? <p className="msg error" role="alert">{i.problem}</p> : (
