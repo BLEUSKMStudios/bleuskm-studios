@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { finishAssetUpload, prepareAssetUpload } from "@/lib/marketing/asset-actions";
@@ -12,6 +12,7 @@ import { putFile } from "./upload";
 type Item = {
   key: string; file: File; title: string; problem: string | null;
   state: "ready" | "uploading" | "saving" | "done" | "failed"; sent: number; error?: string; id?: string;
+  preview?: string; // a local preview of an image, before and after upload
 };
 
 /** Upload one or more files. Each file becomes its own asset with the details below. */
@@ -25,12 +26,20 @@ export function AssetUploader({ ch }: { ch: AssetChoices }) {
   const [msg, setMsg] = useState<{ error?: string; done?: string }>({});
   const [drag, setDrag] = useState(false);
 
+  // Local image previews are freed when the page closes.
+  const previews = useRef(new Set<string>());
+  useEffect(() => () => { for (const u of previews.current) URL.revokeObjectURL(u); }, []);
+  const previewOf = (file: File) => {
+    if (assetFileType(file.name)?.media !== "image" || fileProblem(file.name, file.size)) return undefined;
+    const u = URL.createObjectURL(file); previews.current.add(u); return u;
+  };
+
   const patch = (key: string, p: Partial<Item>) => setItems((list) => list.map((i) => (i.key === key ? { ...i, ...p } : i)));
 
   function add(files: FileList | File[] | null) {
     if (!files) return;
     const next = [...files].map((file, n): Item => ({
-      key: `${Date.now()}-${n}-${file.name}`, file, title: titleFromFile(file.name), problem: fileProblem(file.name, file.size), state: "ready", sent: 0,
+      key: `${Date.now()}-${n}-${file.name}`, file, title: titleFromFile(file.name), problem: fileProblem(file.name, file.size), state: "ready", sent: 0, preview: previewOf(file),
     }));
     setItems((list) => [...list.filter((i) => i.state !== "done"), ...next].slice(0, 25));
     setMsg({});
@@ -64,9 +73,15 @@ export function AssetUploader({ ch }: { ch: AssetChoices }) {
 
   async function start(only?: Item) {
     if (!form.current) return;
-    if (!form.current.reportValidity()) return;
     const queue = only ? [only] : items.filter((i) => !i.problem && (i.state === "ready" || i.state === "failed"));
-    if (queue.length === 0) { setMsg({ error: items.length ? "None of the chosen files can be uploaded. Remove them or choose others." : "Choose files to upload first." }); return; }
+    if (queue.length === 0) { setMsg({ error: items.length ? "None of the chosen files can be uploaded. Remove them or choose others." : "Step 1: choose files to upload first." }); return; }
+    // Say plainly what's missing instead of relying on the browser's bubble far down the page.
+    if (!form.current.querySelector('input[name="provenance"]:checked')) {
+      setMsg({ error: "Step 2: choose what it is (portfolio, behind the scenes, concept, AI mockup or reference), then press Upload." });
+      form.current.querySelector("fieldset.provenance-pick")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    if (!form.current.reportValidity()) return;
     if (queue.some((i) => !i.title.trim())) { setMsg({ error: "Every file needs a title." }); return; }
     const details = [...new FormData(form.current).entries()].filter((e): e is [string, string] => typeof e[1] === "string");
     setBusy(true); setMsg({});
@@ -74,20 +89,23 @@ export function AssetUploader({ ch }: { ch: AssetChoices }) {
     for (const item of queue) if (await uploadOne(item, details)) ok += 1; // one at a time: steadier on phones
     setBusy(false);
     const failed = queue.length - ok;
-    setMsg(failed ? { error: `${ok} of ${queue.length} uploaded. ${failed === 1 ? "One file" : `${failed} files`} failed; see below and try again.` } : { done: `${ok === 1 ? "The file is" : `All ${ok} files are`} in the library.` });
+    setMsg(failed ? { error: `${ok} of ${queue.length} uploaded. ${failed === 1 ? "One file" : `${failed} files`} failed; see the list and try again.` } : { done: `${ok === 1 ? "The file is" : `All ${ok} files are`} saved in the library.` });
     if (ok) router.refresh();
   }
 
   const pct = (i: Item) => (i.file.size ? Math.min(100, Math.round((i.sent / i.file.size) * 100)) : 0);
+  const waiting = items.filter((i) => !i.problem && (i.state === "ready" || i.state === "failed")).length;
+  const doneIds = items.filter((i) => i.state === "done" && i.id).map((i) => i.id!);
 
   return (
-    <form ref={form} className="form-grid" onSubmit={(e) => { e.preventDefault(); void start(); }}>
+    <form ref={form} className="form-grid" noValidate onSubmit={(e) => { e.preventDefault(); void start(); }}>
       <div
         className={`drop-zone wide${drag ? " is-over" : ""}`}
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
         onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); add(e.dataTransfer.files); }}
       >
+        <p className="step-title"><span className="step-n">1</span> Choose files</p>
         <p><strong>Drop files here</strong> or</p>
         <label className="btn btn-inline btn-quiet">
           Choose files
@@ -96,13 +114,13 @@ export function AssetUploader({ ch }: { ch: AssetChoices }) {
         <p className="small">{ASSET_TYPES_TEXT}. Up to 50 MB each and 25 at a time. Bigger video: put it in Google Drive and use <strong>Add a link</strong>.</p>
       </div>
 
-      {msg.error && <p className="msg error wide" role="alert">{msg.error}</p>}
-      {msg.done && <p className="msg wide" role="status">{msg.done}</p>}
-
       {items.length > 0 && (
         <ul className="upload-list wide" aria-label="Files to upload">
           {items.map((i) => (
             <li key={i.key} className={`upload-item is-${i.state}${i.problem ? " is-bad" : ""}`}>
+              <div className="upload-item-row">
+              {i.preview ? <img className="upload-thumb" src={i.preview} alt="" /> : <span className="upload-thumb is-icon" aria-hidden="true">{(assetFileType(i.file.name)?.ext ?? "file").toUpperCase()}</span>}
+              <div className="upload-item-main">
               <div className="upload-item-head">
                 <label className="field">
                   <span>Title for {i.file.name} <span className="small">({formatBytes(i.file.size)})</span></span>
@@ -112,7 +130,6 @@ export function AssetUploader({ ch }: { ch: AssetChoices }) {
                   {i.state === "uploading" && <button type="button" className="btn btn-inline btn-quiet" onClick={() => aborts.current.get(i.key)?.()}>Cancel</button>}
                   {i.state === "failed" && !busy && <button type="button" className="btn btn-inline btn-quiet" onClick={() => void start(i)}>Try again</button>}
                   {(i.state === "ready" || i.state === "failed") && !busy && <button type="button" className="btn btn-inline btn-quiet" onClick={() => setItems((l) => l.filter((x) => x.key !== i.key))}>Remove</button>}
-                  {i.state === "done" && i.id && <Link className="link" href={`/marketing/assets/${i.id}`}>Open</Link>}
                 </div>
               </div>
               {i.problem ? <p className="msg error" role="alert">{i.problem}</p> : (
@@ -121,23 +138,34 @@ export function AssetUploader({ ch }: { ch: AssetChoices }) {
                     <div style={{ width: `${i.state === "ready" ? 0 : pct(i)}%` }} />
                   </div>
                   <p className="small" aria-live="polite">
-                    {i.state === "ready" && "Ready"}
+                    {i.state === "ready" && "Not uploaded yet: fill in step 2, then press Upload."}
                     {i.state === "uploading" && `Uploading… ${pct(i)}%`}
                     {i.state === "saving" && "Saving the details…"}
-                    {i.state === "done" && "In the library"}
+                    {i.state === "done" && <>Saved in the library. {i.id && <Link className="link" href={`/marketing/assets/${i.id}`}>Open it</Link>}</>}
                     {i.state === "failed" && <span className="error-text">{i.error}</span>}
                   </p>
                 </>
               )}
+              </div>
+              </div>
             </li>
           ))}
         </ul>
       )}
 
-      <AssetFields ch={ch} withTitle={false} media={media} />
-      <div className="wide form-actions">
-        <button className="btn btn-inline" type="submit" disabled={busy}>{busy ? "Uploading… keep this page open" : items.filter((i) => !i.problem && i.state !== "done").length > 1 ? `Upload ${items.filter((i) => !i.problem && i.state !== "done").length} files` : "Upload"}</button>
-        <span className="small">Each file becomes its own asset with these details. Files are private: only you can open them.</span>
+      <p className="wide step-title"><span className="step-n">2</span> Describe {items.length > 1 ? "them (the same details apply to every file)" : "it"}</p>
+      <AssetFields ch={ch} withTitle={false} media={media} collapse />
+
+      <div className="wide upload-bar" role="region" aria-label="Upload">
+        {msg.error && <p className="msg error" role="alert">{msg.error}</p>}
+        {msg.done && <p className="msg" role="status">{msg.done} {doneIds.length === 1 ? <Link className="link" href={`/marketing/assets/${doneIds[0]}`}>Open it</Link> : <Link className="link" href="/marketing/assets">See the library</Link>}</p>}
+        <div className="form-actions">
+          <span className="step-n" aria-hidden="true">3</span>
+          <button className="btn btn-inline" type="submit" disabled={busy}>
+            {busy ? "Uploading… keep this page open" : waiting > 1 ? `Upload ${waiting} files` : "Upload"}
+          </button>
+          <span className="small">{items.length === 0 ? "Choose files first." : waiting === 0 ? "Nothing waiting to upload." : `${waiting === 1 ? "1 file" : `${waiting} files`} waiting. Files are private: only you can open them.`}</span>
+        </div>
       </div>
     </form>
   );

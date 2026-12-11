@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   ASSET_CATEGORIES, MEDIA_TYPES, PROVENANCE, RELEASES, SERVICE_CATEGORIES, USAGE_RIGHTS,
 } from "@/lib/marketing/asset-rules";
@@ -21,6 +22,16 @@ function Pick({ name, label, choices, value, none = "None" }: { name: string; la
   );
 }
 
+function Section({ collapse, title, hint, children }: { collapse: boolean; title: string; hint: string; children: ReactNode }) {
+  if (!collapse) return <><h3 className="wide form-sub">{title}</h3>{children}</>;
+  return (
+    <details className="wide asset-section">
+      <summary><strong>{title}</strong> <span className="small">{hint}</span></summary>
+      <div className="form-grid asset-section-body">{children}</div>
+    </details>
+  );
+}
+
 export type AssetChoices = {
   productions: { id: string; title: string }[];
   campaigns: Choice[];
@@ -28,8 +39,13 @@ export type AssetChoices = {
   clients: Choice[];
 };
 
-export function AssetFields({ v, ch, withTitle = true, media, lockProduction }: {
-  v?: V; ch: AssetChoices; withTitle?: boolean; media?: string; lockProduction?: string;
+/**
+ * collapse: on the Add forms, the optional details sit in two closed sections
+ * (Organize, Rights and usage) so the required choices and the button stay in
+ * view. Closed sections still submit their fields.
+ */
+export function AssetFields({ v, ch, withTitle = true, media, lockProduction, collapse = false }: {
+  v?: V; ch: AssetChoices; withTitle?: boolean; media?: string; lockProduction?: string; collapse?: boolean;
 }) {
   return (
     <>
@@ -52,6 +68,7 @@ export function AssetFields({ v, ch, withTitle = true, media, lockProduction }: 
           {MEDIA_TYPES.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
         </select>
       </label>
+      <Section collapse={collapse} title="Organize" hint="Optional: category, film, campaign, series, client, mood, tags, description">
       <label className="field"><span>Category</span>
         <select name="category" defaultValue={str(v, "category") || "other"}>
           {ASSET_CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
@@ -78,8 +95,9 @@ export function AssetFields({ v, ch, withTitle = true, media, lockProduction }: 
       <label className="field wide"><span>Creative mood (comma-separated)</span><input name="moods" defaultValue={arr(v, "moods").join(", ")} placeholder="For example: afro-surreal, noir, golden hour, editorial" /></label>
       <label className="field wide"><span>Tags (comma-separated)</span><input name="tags" defaultValue={arr(v, "tags").join(", ")} /></label>
       <label className="field wide"><span>Description</span><textarea name="description" rows={2} maxLength={5000} defaultValue={str(v, "description")} /></label>
+      </Section>
 
-      <h3 className="wide form-sub">Rights and usage</h3>
+      <Section collapse={collapse} title="Rights and usage" hint="Optional now. Set Usage to Cleared before you use it as Media in a post or campaign">
       <label className="field"><span>Usage</span>
         <select name="usage_rights" defaultValue={str(v, "usage_rights") || "pending"}>
           {USAGE_RIGHTS.map((u) => <option key={u.key} value={u.key}>{u.label}</option>)}
@@ -96,6 +114,7 @@ export function AssetFields({ v, ch, withTitle = true, media, lockProduction }: 
       <label className="field"><span>License expires</span><input type="date" name="license_expires" defaultValue={str(v, "license_expires")} /></label>
       <label className="field wide"><span>License terms</span><textarea name="license_terms" rows={2} maxLength={5000} defaultValue={str(v, "license_terms")} /></label>
       <label className="field wide"><span>Restrictions</span><textarea name="restrictions" rows={2} maxLength={5000} defaultValue={str(v, "restrictions")} placeholder="Required when usage is Cleared with restrictions (for example: Instagram only, no paid ads, credit the photographer)" /></label>
+      </Section>
     </>
   );
 }

@@ -240,6 +240,20 @@ export async function productionFiles(): Promise<ProductionFile[]> {
   ];
 }
 
+/** Why the production-file list may be empty: what exists, and what doesn't qualify. */
+export async function productionFileStats(): Promise<{ documents: number; contracts: number; withoutFile: number; deliverables: number; deliverablesWithoutLink: number }> {
+  const { supabase } = await loadSession();
+  const count = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0;
+  const [documents, contracts, withoutFile, deliverables, deliverablesWithoutLink] = await Promise.all([
+    count(supabase.from("documents").select("id", { count: "exact", head: true })),
+    count(supabase.from("documents").select("id", { count: "exact", head: true }).eq("category", "contract")),
+    count(supabase.from("documents").select("id", { count: "exact", head: true }).neq("category", "contract").is("drive_url", null).is("storage_path", null)),
+    count(supabase.from("deliverables").select("id", { count: "exact", head: true })),
+    count(supabase.from("deliverables").select("id", { count: "exact", head: true }).is("file_url", null)),
+  ]);
+  return { documents, contracts, withoutFile, deliverables, deliverablesWithoutLink };
+}
+
 /** Distinct moods and client names in use, for the filter pick-lists. */
 export async function facetValues(): Promise<{ moods: string[]; clients: string[] }> {
   const { supabase } = await loadSession();
