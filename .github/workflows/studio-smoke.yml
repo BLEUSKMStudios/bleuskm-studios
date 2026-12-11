@@ -84,6 +84,37 @@ jobs:
           echo "New headshot label live: yes"
           echo "$js" | grep -q "IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp'" && echo "Headshot picker no longer asks for HEIC: yes"
           echo "$js" | grep -q 'is in HEIC format' && echo "HEIC message present: yes"
+      - name: BLEUSKM Collective C1 is live and closed (signed out, read-only)
+        run: |
+          fail=0
+          for p in /collective /collective/inbox /collective/agents /collective/library; do
+            out=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$STUDIO$p")
+            echo "$p signed out: $out"
+            case "$out" in 30[0-9]*login*) ;; *) fail=1;; esac
+          done
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$STUDIO/api/collective/tick")
+          echo "worker without its secret: $code"; [ "$code" = "401" ] || fail=1
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer not-the-secret-not-the-secret-not-the-secret' "$STUDIO/api/collective/tick")
+          echo "worker with a wrong secret: $code"; [ "$code" = "401" ] || fail=1
+          key=$(grep -oE "publishableKey: *'[^']+'" shared/casting-config.js | sed -E "s/.*'([^']+)'/\1/")
+          for t in ag_settings ag_agents ag_playbooks ag_references ag_tasks ag_runs ag_steps ag_outputs ag_evidence ag_usage; do
+            body=$(curl -s "$SB/rest/v1/$t?select=*&limit=1" -H "apikey: $key")
+            code=$(echo "$body" | python3 -c 'import json,sys
+          try: d=json.load(sys.stdin)
+          except Exception: d=None
+          print(d.get("code") if isinstance(d,dict) else ("rows" if isinstance(d,list) else "unreadable"))')
+            case "$code" in
+              42501) echo "$t: exists and is closed to signed-out visitors";;
+              rows) if [ "$body" = "[]" ]; then echo "$t: exists, nothing visible signed out"; else echo "::error::$t returned rows signed out"; fail=1; fi;;
+              PGRST205|42P01) echo "::error::$t not found (migration not applied yet)"; fail=1;;
+              *) echo "$t: unexpected answer ($code)"; fail=1;;
+            esac
+          done
+          for f in collective_request collective_decide collective_task_action; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$SB/rest/v1/rpc/$f" -H "apikey: $key" -H 'Content-Type: application/json' -d '{}')
+            echo "rpc $f signed out: $code (anything but 200 = refused)"; [ "$code" = "200" ] && fail=1
+          done
+          exit $fail
       - name: Marketing & Publicity 1A to 1D are live (signed out, read-only)
         run: |
           fail=0

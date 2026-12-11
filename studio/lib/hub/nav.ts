@@ -76,6 +76,8 @@ export const NAV: readonly NavGroup[] = [
     key: "operations", label: "Studio Operations", items: [
       { key: "communications", label: "Communications", href: "/communications", section: "communications" },
       { key: "contacts", label: "Contacts", href: "/contacts", section: "contacts" },
+      // The BLEUSKM Collective (AI staff): director only; Row Level Security allows only the owner.
+      { key: "collective", label: "Agent HQ", href: "/collective", section: null, ownerOnly: true },
       { key: "settings", label: "Settings & Administration", href: "/settings", section: null, ownerOnly: true },
     ],
   },

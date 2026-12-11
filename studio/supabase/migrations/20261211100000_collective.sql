@@ -707,7 +707,9 @@ begin
     v_out := v_out || jsonb_build_array(jsonb_build_object(
       'run_id', v_run, 'token', v_token, 'task', to_jsonb(t),
       'agent', (select to_jsonb(a) from public.ag_agents a where a.key = t.agent_key),
-      'playbook', (select to_jsonb(p) from public.ag_playbooks p where p.key = t.playbook_key)));
+      'playbook', (select to_jsonb(p) from public.ag_playbooks p where p.key = t.playbook_key),
+      'models', (select jsonb_build_object('utility', m.ai_model_utility, 'routine', m.ai_model_routine, 'complex', m.ai_model_complex)
+                   from public.mkt_settings m)));
     v_capacity := v_capacity - 1;
     t := null;
   end loop;

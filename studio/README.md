@@ -65,6 +65,24 @@ Root Directory **`studio`** (set under Settings → Build and Deployment, becaus
 the import screen only lists folders that already exist on `main`). It has no
 custom domain yet; studio.bleuskm.com is added only at launch, with approval.
 
+## BLEUSKM Collective (Agent HQ)
+
+AI staff that write **proposals only** (`/collective`, director only). The
+director accepts a proposal to create a draft in the Idea Bank, Campaigns or
+Content; nothing is ever sent, published, scheduled or approved by an agent.
+
+- The worker (`/api/collective/tick`, daily Vercel cron and after each request)
+  connects to the database as `collective_runtime`, a login with no table
+  privileges that can only execute `agent_api.*` functions. It never uses the
+  Supabase server key.
+- It runs only when all of these hold: `COLLECTIVE_ENABLED=on`, a deployment
+  that may write (never a read-only Preview), `ANTHROPIC_API_KEY`,
+  `COLLECTIVE_DATABASE_URL` (signing in as `collective_runtime`) and
+  `CRON_SECRET` set, and the switch in Agent HQ on.
+- Every model call reserves its worst-case cost first against the monthly cap
+  (Marketing settings), the agent's cap and the per-run ceiling.
+- Local tests point `ANTHROPIC_BASE_URL` at a mock (no key, no spend).
+
 ## Local development
 
 ```bash
