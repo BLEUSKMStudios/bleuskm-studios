@@ -37,6 +37,11 @@ on:
         type: choice
         default: none
         options: [none, run]
+      collective_readiness:
+        description: "Read-only Collective activation readiness check: runtime permissions, $30 cap, models, agents off, $0 spent (changes nothing; no AI)"
+        type: choice
+        default: none
+        options: [none, run]
 
 permissions:
   contents: read
@@ -228,3 +233,40 @@ jobs:
           echo "STAGING_DB_URL=$url" >> "$GITHUB_ENV"
       - name: Two Instagram posts → two drafts on one campaign (rolled back)
         run: psql "$STAGING_DB_URL" -X -q -f supabase/scripts/verify-collective-posts.sql
+
+  # Read-only readiness check before the Collective is activated. Only on a
+  # manual run with collective_readiness=run, after the migrations, behind the
+  # same protected environment. A READ ONLY transaction that ends in ROLLBACK:
+  # it cannot change anything, calls no AI and sends nothing. The log shows
+  # pass/fail lines, settings and counts only.
+  collective-readiness:
+    name: Collective activation readiness (read-only)
+    needs: deploy
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.collective_readiness == 'run'
+    runs-on: ubuntu-latest
+    environment: supabase-staging
+    defaults:
+      run:
+        working-directory: studio
+    env:
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SUPABASE_POOLER_HOST: aws-1-us-west-2.pooler.supabase.com
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install psql
+        run: sudo apt-get update -q && sudo apt-get install -y -q postgresql-client
+      - name: Check the environment is configured
+        run: |
+          for v in SUPABASE_DB_PASSWORD SUPABASE_PROJECT_REF; do
+            if [ -z "${!v}" ]; then echo "::error::$v is not set in the supabase-staging environment"; exit 1; fi
+          done
+      - name: Build the database connection
+        run: |
+          pw=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"],safe=""))')
+          url="postgresql://postgres.${SUPABASE_PROJECT_REF}:${pw}@${SUPABASE_POOLER_HOST}:5432/postgres?sslmode=require"
+          echo "::add-mask::$pw"
+          echo "::add-mask::$url"
+          echo "STAGING_DB_URL=$url" >> "$GITHUB_ENV"
+      - name: Runtime permissions, spending cap, models and switches (read-only)
+        run: psql "$STAGING_DB_URL" -X -q -f supabase/scripts/verify-collective-readiness.sql

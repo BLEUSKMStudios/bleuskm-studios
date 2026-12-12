@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 
-import { runJob, type CallModel, type Gate, type GateReply, type Job, type ModelReply, type ModelRequest } from "./engine.ts";
+import { inheritedSources, runJob, type CallModel, type Gate, type GateReply, type Job, type ModelReply, type ModelRequest } from "./engine.ts";
 import { backoffSeconds, classify, ModelError } from "./errors.ts";
 import { bearerMatches, workerBlockReason } from "./guard.ts";
 import { costOf, modelFor, PRICES, worstCase } from "./pricing.ts";
@@ -508,4 +508,31 @@ test("engine: the Chief of Staff's briefs carry the director's request word for 
   await runJob(job("cos_route", { brief: ask }, { model_tier: "utility" }), gate, call, { today: "x" });
   const plan = calls.find((c) => c.fn === "tool" && c.args[0] === "plan_tasks")!.args[1] as Record<string, any>;
   assert.equal(requestOf(plan.tasks[0].brief), ask);
+});
+
+test("house rules: identity, both lines and THE ARCHIVE are in every agent's instructions", () => {
+  for (const must of [/Black-centered creative studio/, /Black cultural storytelling/, /Boots Riley, Jordan Peele, Ryan Coogler, Donald Glover and Vince Staples/, /Afro-surrealism/,
+    /BLEUSKM Originals:/, /BLEUSKM For Hire:/, /concept, not commissioned/, /THE ARCHIVE is BLEUSKM's signature editorial system/, /Observation → Pattern → Recognition → Ledger/,
+    /brand_context/, /Never reduce people to stereotypes/]) assert.match(HOUSE_RULES, must);
+});
+
+test("engine: posts from an accepted ARCHIVE study may carry its sourced facts, and only those", async () => {
+  const study = { status: "accepted", evidence: [{ url: "https://a.org/film", title: "Film record" }, { url: "http://insecure.example", title: "x" }] };
+  const pending = { status: "pending", evidence: [{ url: "https://b.org/unaccepted", title: "Not accepted" }] };
+  assert.deepEqual(inheritedSources({ outputs: [study, pending] }).map((s) => s.url), ["https://a.org/film"]);
+  const fact = (url: string) => ({ claim: "Released in 2017.", claim_kind: "historical_fact", source_url: url, credit: "Jordan Peele" });
+  const body = (url: string) => ({ ...contentBody, ledger: [fact(url)], posts: [post("instagram", "One"), post("instagram", "Two")] });
+  const ask = "two separate Instagram posts";
+  const { gate, calls } = fakeGate({}, { output_read: { outputs: [study, pending] } });
+  const { call } = scripted([reply({ ...contentReply, body: body("https://a.org/film") })]);
+  const r = await runJob(job("content_archive_carousel", { brief: ask, trigger: "plan" }), gate, call, { today: "x" });
+  assert.equal(r.outcome, "done");
+  const saved = calls.find((c) => c.fn === "tool" && c.args[0] === "save_output")!.args[1] as Record<string, any>;
+  assert.deepEqual(saved.evidence.map((e: { url: string }) => e.url), ["https://a.org/film"], "the cited, accepted source travels as evidence");
+  // A source from a proposal that wasn't accepted is not a source.
+  const g2 = fakeGate({}, { output_read: { outputs: [study, pending] } });
+  const s2 = scripted([reply({ ...contentReply, body: body("https://b.org/unaccepted") }), reply({ ...contentReply, body: body("https://b.org/unaccepted") })]);
+  const r2 = await runJob(job("content_archive_carousel", { brief: ask, trigger: "plan" }), g2.gate, s2.call, { today: "x" });
+  assert.equal(r2.outcome, "retry");
+  assert.ok(!g2.calls.some((c) => c.fn === "tool" && c.args[0] === "save_output"));
 });
