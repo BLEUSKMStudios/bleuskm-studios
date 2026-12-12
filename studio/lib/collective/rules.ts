@@ -138,6 +138,6 @@ export const CLAIM_LABEL: Readonly<Record<string, string>> = {
 export const DESTINATION: Readonly<Record<string, string>> = {
   idea: "the Idea Bank (status New)",
   campaign_concept: "Campaigns (status Planning), with its starter ideas in the Idea Bank",
-  content_draft: "Content, as a Draft that still needs your normal approval",
+  content_draft: "Content: one separate Draft per post, each still needing your normal approval",
 };
 export const statusOf = (map: Readonly<Record<string, { label: string; tone: string }>>, k: string) => map[k] ?? { label: k, tone: "muted" };
