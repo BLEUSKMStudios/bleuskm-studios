@@ -139,7 +139,11 @@ export async function runJob(job: Job, gate: Gate, call: CallModel, opts: { toda
     };
 
     // 2. Research (two steps: search first, then write citing only what was found).
+    // A step without research may cite only the sources of the proposals it was
+    // handed that the director has ACCEPTED (an ARCHIVE study's ledger carried
+    // into its Instagram posts). Nothing else counts as a source.
     let sources: { url: string; title: string }[] = [];
+    if (!step.research) sources = inheritedSources(reads.output_read);
     if (step.research) {
       const searches = job.playbook.max_searches;
       if (searches < 1 || !job.agent.tools.includes("web_search")) throw new Stop("failed", "permission", "This playbook needs web research, which the agent isn't allowed.");
@@ -219,7 +223,7 @@ export async function runJob(job: Job, gate: Gate, call: CallModel, opts: { toda
     } else {
       const body = parsed.body as Record<string, unknown>;
       const cited = new Set(((body.ledger as { source_url?: string }[]) ?? []).map((l) => l.source_url).filter(Boolean));
-      const evidence = sources.filter((s) => cited.has(s.url) || !step.research || cited.size === 0).map((s) => ({ url: s.url, title: s.title, source_kind: "web" }));
+      const evidence = sources.filter((s) => cited.has(s.url) || (step.research && cited.size === 0)).map((s) => ({ url: s.url, title: s.title, source_kind: "web" }));
       const r = await save("save_output", {
         kind: step.kind,
         step_key: "main",
@@ -260,6 +264,23 @@ export async function runJob(job: Job, gate: Gate, call: CallModel, opts: { toda
     result.error = stop.message;
     return result;
   }
+}
+
+/** https sources of the handed proposals the director accepted (from the output_read gate tool). */
+export function inheritedSources(outputRead: unknown): { url: string; title: string }[] {
+  const outs = (outputRead as { outputs?: { status?: string; evidence?: { url?: string; title?: string }[] }[] } | null)?.outputs ?? [];
+  const seen = new Set<string>();
+  const list: { url: string; title: string }[] = [];
+  for (const o of Array.isArray(outs) ? outs : []) {
+    if (o.status !== "accepted" && o.status !== "edited_accepted") continue;
+    for (const e of o.evidence ?? []) {
+      if (typeof e.url === "string" && /^https:\/\/\S+$/.test(e.url) && !seen.has(e.url)) {
+        seen.add(e.url);
+        list.push({ url: e.url, title: String(e.title ?? "") });
+      }
+    }
+  }
+  return list.slice(0, 60);
 }
 
 export { ModelError };
