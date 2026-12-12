@@ -11,6 +11,12 @@ name: Studio OS smoke check
 
 on:
   workflow_dispatch:
+    inputs:
+      collective_db:
+        description: "Collective tables: applied (live migration done) or pending (app deployed, migration still waiting)"
+        default: applied
+        type: choice
+        options: [applied, pending]
   push:
     branches:
       - claude/project-thread-a60nsn
@@ -106,7 +112,7 @@ jobs:
             case "$code" in
               42501) echo "$t: exists and is closed to signed-out visitors";;
               rows) if [ "$body" = "[]" ]; then echo "$t: exists, nothing visible signed out"; else echo "::error::$t returned rows signed out"; fail=1; fi;;
-              PGRST205|42P01) echo "::error::$t not found (migration not applied yet)"; fail=1;;
+              PGRST205|42P01) if [ "${{ inputs.collective_db }}" = "pending" ]; then echo "$t: not created yet (expected: migration waiting for approval)"; else echo "::error::$t not found (migration not applied yet)"; fail=1; fi;;
               *) echo "$t: unexpected answer ($code)"; fail=1;;
             esac
           done

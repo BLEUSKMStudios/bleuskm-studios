@@ -34,6 +34,7 @@ export const PLATFORMS = ["instagram", "tiktok", "echos", "newsletter"] as const
 export const FORMATS = ["post", "carousel", "reel", "story", "video", "article", "email", "other"] as const;
 export const CATEGORIES = ["studio_branding", "evergreen_editorial", "community_engagement", "film_promotion", "commercial_services", "partnership", "publicity", "other"] as const;
 export const CAMPAIGN_TYPES = ["studio_brand", "evergreen_editorial", "original_film", "commercial_acquisition", "partnership", "press_publicity", "community_engagement"] as const;
+export const MAX_POSTS = 6;
 export const TRACKS = ["evergreen", "film", "commercial"] as const;
 export const LINES = ["originals", "for_hire", "editorial", "studio"] as const;
 
@@ -48,8 +49,11 @@ const ledger = arr(
   40,
 );
 
-const variant = obj({
-  platform: oneOf(PLATFORMS),
+// One post = one platform = one Content draft. Two Instagram posts are two of
+// these, never one post with an Instagram and a TikTok version.
+const post = obj({
+  title: str(200, "This post's own title, so each draft can be told apart."),
+  platform: oneOf(PLATFORMS, "Only a platform the director's request names. TikTok only when the request says TikTok."),
   format: oneOf(FORMATS),
   caption: str(5000),
   script: str(20000, "Reel or video script with beats and on-screen text; empty for a still post."),
@@ -133,7 +137,7 @@ export const BODY: Readonly<Record<string, JsonSchema>> = {
     assets_and_rights: str(3000),
     credits: str(2000),
     ledger,
-    variants: arr(variant, 1, 4),
+    posts: arr(post, 1, MAX_POSTS),
   }),
 };
 
@@ -223,7 +227,7 @@ type Ledger = { claim: string; claim_kind: string; source_url?: string; credit?:
  * interpretation and speculation, and the claims are checked against the
  * research results. Returns the cleaned body and any problems found.
  */
-export function tidyBody(kind: string, body: Record<string, unknown>, evidenceUrls: readonly string[]): { body: Record<string, unknown>; problems: string[] } {
+export function tidyBody(kind: string, body: Record<string, unknown>, evidenceUrls: readonly string[], request = ""): { body: Record<string, unknown>; problems: string[] } {
   const b: Record<string, unknown> = structuredClone(body);
   const problems: string[] = [];
   for (const k of ["idea_id", "campaign_id"]) {
@@ -241,12 +245,68 @@ export function tidyBody(kind: string, body: Record<string, unknown>, evidenceUr
       if (c.source_url && !/^https:\/\/\S+$/.test(c.source_url)) problems.push(`ledger[${i}] source must be an https link`);
     }
   }
-  if (kind === "content_draft" && Array.isArray(b.variants)) {
-    const seen = new Set<string>();
-    for (const v of b.variants as { platform: string }[]) {
-      if (seen.has(v.platform)) problems.push(`two versions for ${v.platform}`);
-      seen.add(v.platform);
-    }
-  }
+  if (kind === "content_draft") problems.push(...checkPosts(b, request));
   return { body: b, problems };
+}
+
+// ---------------------------------------------------------------------------
+// What the director asked for: platforms and post counts
+// ---------------------------------------------------------------------------
+
+const PLATFORM_WORDS: [RegExp, (typeof PLATFORMS)[number]][] = [
+  [/\b(?:instagram|insta|ig)\b/i, "instagram"],
+  [/\btik\s?-?tok\b/i, "tiktok"],
+  [/\becho(?:e)?s\b/i, "echos"],
+  [/\bnewsletters?\b/i, "newsletter"],
+];
+const NUMBER_WORDS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, single: 1, couple: 2, pair: 2 };
+const COUNTED =
+  /\b(\d{1,2}|an?|one|two|three|four|five|six|single)\s+(?:(?:new|more|separate|short|quick|fresh|different)\s+)?(instagram|insta|ig|tik\s?-?tok|echo(?:e)?s|newsletter)\s+(?:posts?|carousels?|reels?|videos?|drafts?|stories|story|captions?|issues?|pieces?)\b/gi;
+
+/** The platforms a request names, and any per-platform post counts it states ("2 Instagram posts"). */
+export function requestedPosts(request: string): { platforms: Set<string>; counts: Map<string, number> } {
+  const platforms = new Set<string>();
+  for (const [re, p] of PLATFORM_WORDS) if (re.test(request)) platforms.add(p);
+  const counts = new Map<string, number>();
+  for (const m of request.matchAll(COUNTED)) {
+    const n = /^\d+$/.test(m[1]) ? Number(m[1]) : NUMBER_WORDS[m[1].toLowerCase()];
+    const p = PLATFORM_WORDS.find(([re]) => re.test(m[2]))?.[1];
+    if (p && n) counts.set(p, (counts.get(p) ?? 0) + n);
+  }
+  return { platforms, counts };
+}
+
+/**
+ * The director's request decides the posts: a stated count is matched exactly,
+ * TikTok appears only when the request says TikTok, and when the request names
+ * platforms no other platform is added.
+ */
+export function checkPosts(body: Record<string, unknown>, request: string): string[] {
+  const posts = Array.isArray(body.posts) ? (body.posts as { platform: string }[]) : [];
+  const problems: string[] = [];
+  if (posts.length === 0) return ["there are no posts"];
+  const { platforms, counts } = requestedPosts(request);
+  const have = new Map<string, number>();
+  for (const p of posts) have.set(p.platform, (have.get(p.platform) ?? 0) + 1);
+  for (const [p, n] of have) {
+    if (p === "tiktok" && !platforms.has("tiktok")) problems.push("the request doesn't ask for TikTok, so leave TikTok out");
+    else if (platforms.size > 0 && !platforms.has(p)) problems.push(`the request doesn't ask for ${p}; only ${[...platforms].join(", ")}`);
+    else if (counts.has(p) && counts.get(p) !== n) problems.push(`the request asks for ${counts.get(p)} ${p} post(s), and there are ${n}`);
+  }
+  for (const [p, n] of counts) if (!have.has(p)) problems.push(`the request asks for ${n} ${p} post(s), and there are none`);
+  return problems;
+}
+
+const REQUEST_MARK = "\n\n---\nThe director's request, word for word:\n";
+
+/** Child tasks carry the director's original words, so the producer is checked against them, not a paraphrase. */
+export function withRequest(brief: string, request: string, max = 8000): string {
+  const tail = REQUEST_MARK + request.slice(0, 3000);
+  return brief.slice(0, max - tail.length) + tail;
+}
+
+/** The director's words for a task: the last marked request in the brief, or the brief itself. */
+export function requestOf(brief: string): string {
+  const i = brief.lastIndexOf(REQUEST_MARK);
+  return i >= 0 ? brief.slice(i + REQUEST_MARK.length) : brief;
 }

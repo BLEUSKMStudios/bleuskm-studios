@@ -107,6 +107,28 @@ export async function output(id: string): Promise<{ output: Output; evidence: Ev
   return { output: data as Output, evidence: (ev.data ?? []) as Evidence[], task: (t.data as Task) ?? null };
 }
 
+/** Campaigns the director can link accepted drafts to (newest first). */
+export async function campaignChoices(): Promise<{ id: string; name: string; status: string }[]> {
+  const { supabase } = await loadSession();
+  const { data } = await supabase.from("mkt_campaigns").select("id, name, status").neq("status", "cancelled").order("created_at", { ascending: false }).limit(200);
+  return (data ?? []) as { id: string; name: string; status: string }[];
+}
+
+/** The Content drafts an accepted proposal created (one per post), in post order. */
+export async function draftsFrom(outputId: string): Promise<{ id: string; title: string; campaign_id: string | null; platforms: string[] }[]> {
+  const { supabase } = await loadSession();
+  const { data } = await supabase
+    .from("mkt_content")
+    .select("id, title, campaign_id, source_id, mkt_content_variants(platform)")
+    .eq("source", "collective")
+    .like("source_id", `${outputId}%`); // the C1 shape is the bare id; one row per post is "<id>:post-<n>"
+  const rows = (data ?? []) as { id: string; title: string; campaign_id: string | null; source_id: string; mkt_content_variants: { platform: string }[] | null }[];
+  const n = (sid: string) => Number(sid.split(":post-")[1] ?? 0);
+  return rows
+    .sort((a, b) => n(a.source_id) - n(b.source_id))
+    .map((r) => ({ id: r.id, title: r.title, campaign_id: r.campaign_id, platforms: (r.mkt_content_variants ?? []).map((v) => v.platform) }));
+}
+
 export async function references(): Promise<Reference[]> {
   const { supabase } = await loadSession();
   const { data } = await supabase.from("ag_references").select("*").order("created_at");

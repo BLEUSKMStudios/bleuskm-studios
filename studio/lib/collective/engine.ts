@@ -11,7 +11,7 @@ import { backoffSeconds, classify, describe, type ErrorClass, ModelError } from 
 import { costOf, modelFor, type Models, type Tier, type Usage, worstCase } from "./pricing.ts";
 import { buildPrompt, buildResearchPrompt, HOUSE_RULES, type PromptInput } from "./prompts.ts";
 import { planEstimate, ROUTABLE, STEPS, type Step } from "./registry.ts";
-import { type JsonSchema, replySchema, ROUTE_SCHEMA, tidyBody, validate } from "./schemas.ts";
+import { type JsonSchema, replySchema, requestOf, ROUTE_SCHEMA, tidyBody, validate, withRequest } from "./schemas.ts";
 
 export type Task = {
   id: string;
@@ -169,7 +169,7 @@ export async function runJob(job: Job, gate: Gate, call: CallModel, opts: { toda
       if (problems.length === 0) {
         const v = value as Record<string, unknown>;
         if (step.kind && step.kind !== "idea" && v.body) {
-          const t = tidyBody(step.kind, v.body as Record<string, unknown>, evidenceUrls);
+          const t = tidyBody(step.kind, v.body as Record<string, unknown>, evidenceUrls, requestOf(job.task.brief));
           problems = t.problems;
           v.body = t.body;
         }
@@ -202,7 +202,7 @@ export async function runJob(job: Job, gate: Gate, call: CallModel, opts: { toda
         (s) => worstCase(job.models.routine, HOUSE_RULES + "x".repeat(20000), s.maxTokens, 0),
       );
       const r = await save("plan_tasks", {
-        tasks: tasks.map((t, i) => ({ agent: t.agent, playbook: t.playbook, title: t.title, brief: t.brief, line: t.line, ...(t.after >= 0 && t.after < i ? { after: t.after } : {}) })),
+        tasks: tasks.map((t, i) => ({ agent: t.agent, playbook: t.playbook, title: t.title, brief: withRequest(t.brief, requestOf(job.task.brief)), line: t.line, ...(t.after >= 0 && t.after < i ? { after: t.after } : {}) })),
         estimate_usd: Math.round(estimate * 10000) / 10000,
       });
       result.outputs.push(...(r.task_ids ?? []));

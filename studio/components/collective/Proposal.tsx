@@ -5,6 +5,7 @@ import { CLAIM_LABEL } from "@/lib/collective/rules";
 
 type Body = Record<string, unknown>;
 const s = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v));
+const PLATFORM_LABEL: Record<string, string> = { instagram: "Instagram", tiktok: "TikTok", echos: "Echos", newsletter: "Newsletter" };
 const list = (v: unknown) => (Array.isArray(v) ? v : []);
 
 function Text({ label, value }: { label: string; value: unknown }) {
@@ -124,9 +125,13 @@ export function ProposalBody({ kind, body }: { kind: string; body: Body }) {
             <Text label="Category" value={s(b.category).replace(/_/g, " ")} /><Text label="Suggested date" value={b.suggested_date} />
             <Text label="Assets and rights" value={b.assets_and_rights} /><Text label="Credits" value={b.credits} />
           </dl>
-          {(list(b.variants) as Body[]).map((v, i) => (
-            <section key={i} className="panel">
-              <h3>{s(v.platform)} · {s(v.format)}</h3>
+          {list(b.posts).length > 0 && (
+            <p className="small">{list(b.posts).length === 1 ? "One post, one draft." : `${list(b.posts).length} posts. Each becomes its own draft that you edit and approve separately.`}</p>
+          )}
+          {(list(b.posts).length > 0 ? (list(b.posts) as Body[]) : (list(b.variants) as Body[])).map((v, i, all) => (
+            <section key={i} className="panel" data-post={i + 1}>
+              <h3>{list(b.posts).length > 0 ? `Draft ${i + 1} of ${all.length} · ` : ""}{PLATFORM_LABEL[s(v.platform)] ?? s(v.platform)} · {s(v.format)}</h3>
+              {v.title ? <p className="lead-line">{s(v.title)}</p> : null}
               <dl className="facts">
                 <Text label="Carousel" value={v.carousel_outline} /><Text label="Script" value={v.script} /><Text label="Caption" value={v.caption} />
                 <Text label="Hashtags" value={v.hashtags} /><Text label="CTA" value={v.cta} /><Text label="Media" value={v.media_notes} />

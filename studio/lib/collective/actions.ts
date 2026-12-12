@@ -77,6 +77,11 @@ export async function decideOutput(_: ActionState, form: FormData): Promise<Acti
     edits.name = title;
   }
   if (decision === "accept" && form.get("use_suggested_date") === "on") edits.use_suggested_date = true;
+  const campaign = text(form.get("campaign_choice"));
+  if (decision === "accept" && campaign) {
+    if (campaign !== "new" && campaign !== "none" && !isUuid(campaign)) return { error: "Choose a campaign from the list." };
+    edits.campaign_choice = campaign;
+  }
   const reason = text(form.get("reason"));
   const { supabase } = await loadSession();
   const { data, error } = await supabase.rpc("collective_decide", {
@@ -89,8 +94,10 @@ export async function decideOutput(_: ActionState, form: FormData): Promise<Acti
   if (decision === "accept") kick();
   refresh();
   revalidatePath("/marketing", "layout");
-  const r = data as { promoted_table?: string | null; promoted_id?: string | null };
+  const r = data as { promoted_table?: string | null; promoted_id?: string | null; promoted_ids?: string[] | null };
   if (decision === "reject") return { done: "Rejected. Nothing was created." };
+  const n = r.promoted_ids?.length ?? 0;
+  if (r.promoted_table === "mkt_content" && n > 1) return { done: `Accepted. ${n} separate drafts saved to Content, on the same campaign. Nothing was published or scheduled.` };
   const where = r.promoted_table === "mkt_content" ? "Content (as a draft)" : r.promoted_table === "mkt_campaigns" ? "Campaigns (planning)" : r.promoted_table === "mkt_ideas" ? "the Idea Bank" : "the Collective's accepted work";
   return { done: `Accepted. Saved to ${where}. Nothing was published or scheduled.` };
 }
