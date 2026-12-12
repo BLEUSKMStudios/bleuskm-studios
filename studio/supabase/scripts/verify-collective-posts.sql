@@ -103,7 +103,16 @@ $check$;
 
 rollback;
 
--- After the rollback nothing from the check remains.
-select case when count(*) = 0 then 'PASS  nothing was kept (0 test rows after rollback)'
-            else 'FAIL  ' || count(*) || ' test rows remain' end
-  from public.ag_tasks where dedupe_key like 'live-check:%';
+-- After the rollback nothing from the check may remain. Any leftover fails the job.
+do $after$
+declare n int;
+begin
+  select (select count(*) from public.ag_tasks where dedupe_key like 'live-check:%')
+       + (select count(*) from public.ag_outputs where title like 'Live check:%')
+       + (select count(*) from public.mkt_content where source = 'collective' and title like 'Live check post%')
+       + (select count(*) from public.mkt_campaigns where source = 'collective' and name = 'Live check: two posts')
+    into n;
+  if n > 0 then raise exception 'Rollback check FAILED: % test rows remain', n; end if;
+  raise notice 'PASS  nothing was kept (0 test rows after rollback)';
+end;
+$after$;
