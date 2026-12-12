@@ -32,6 +32,11 @@ on:
         type: choice
         default: none
         options: [none, dry-run, apply]
+      collective_posts_check:
+        description: "Live check: two Instagram posts become two drafts on one campaign (one transaction, always rolled back; no AI, nothing kept)"
+        type: choice
+        default: none
+        options: [none, run]
 
 permissions:
   contents: read
@@ -186,3 +191,40 @@ jobs:
       - name: Remove the generated file
         if: always()
         run: rm -f "$RUNNER_TEMP/contacts.sql"
+
+  # Live check for the Collective's separate-posts accept (20261212090000).
+  # Only on a manual run with collective_posts_check=run, after the migrations,
+  # behind the same protected environment. One transaction that always rolls
+  # back: nothing is kept, no AI is called, nothing is sent or published. The
+  # log shows pass/fail lines only.
+  collective-posts-check:
+    name: Collective live check (rolled back)
+    needs: deploy
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.collective_posts_check == 'run'
+    runs-on: ubuntu-latest
+    environment: supabase-staging
+    defaults:
+      run:
+        working-directory: studio
+    env:
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SUPABASE_POOLER_HOST: aws-1-us-west-2.pooler.supabase.com
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install psql
+        run: sudo apt-get update -q && sudo apt-get install -y -q postgresql-client
+      - name: Check the environment is configured
+        run: |
+          for v in SUPABASE_DB_PASSWORD SUPABASE_PROJECT_REF; do
+            if [ -z "${!v}" ]; then echo "::error::$v is not set in the supabase-staging environment"; exit 1; fi
+          done
+      - name: Build the database connection
+        run: |
+          pw=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"],safe=""))')
+          url="postgresql://postgres.${SUPABASE_PROJECT_REF}:${pw}@${SUPABASE_POOLER_HOST}:5432/postgres?sslmode=require"
+          echo "::add-mask::$pw"
+          echo "::add-mask::$url"
+          echo "STAGING_DB_URL=$url" >> "$GITHUB_ENV"
+      - name: Two Instagram posts → two drafts on one campaign (rolled back)
+        run: psql "$STAGING_DB_URL" -X -q -f supabase/scripts/verify-collective-posts.sql
