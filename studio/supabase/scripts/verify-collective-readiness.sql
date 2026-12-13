@@ -14,12 +14,17 @@ declare
   s public.mkt_settings;
   g public.ag_settings;
 begin
-  -- 1. The runtime login: no password yet, nothing but the agent functions.
+  -- 1. The runtime login: nothing but the agent functions. Before the
+  -- director sets its password it can't sign in; afterwards it can, and that
+  -- is reported, never failed. Elevated attributes always fail.
   select count(*) into n from pg_roles where rolname = 'collective_runtime';
   if n <> 1 then v_failed := v_failed || 'the collective_runtime role is missing'::text; end if;
-  select count(*) into n from pg_roles where rolname = 'collective_runtime' and (rolcanlogin or rolsuper or rolbypassrls or rolcreaterole or rolcreatedb);
-  if n = 0 then raise notice 'PASS  runtime login: cannot sign in yet, not superuser, cannot bypass row security';
-  else v_failed := v_failed || 'the runtime login can sign in or has elevated attributes'::text; end if;
+  select count(*) into n from pg_roles where rolname = 'collective_runtime' and (rolsuper or rolbypassrls or rolcreaterole or rolcreatedb or rolreplication);
+  if n = 0 then raise notice 'PASS  runtime login: not superuser, cannot bypass row security, create roles or databases, or replicate';
+  else v_failed := v_failed || 'the runtime login has elevated attributes'::text; end if;
+  select count(*) into n from pg_roles where rolname = 'collective_runtime' and rolcanlogin;
+  if n = 1 then raise notice 'INFO  runtime login: password set, it can sign in (the Studio OS worker uses it once the Collective is enabled)';
+  else raise notice 'INFO  runtime login: no password yet, it cannot sign in'; end if;
   select count(*) into n from information_schema.role_table_grants where grantee = 'collective_runtime';
   if n = 0 then raise notice 'PASS  runtime login holds no privilege on any table'; else v_failed := v_failed || format('runtime login holds %s table privileges', n); end if;
   select count(*) into n from information_schema.role_column_grants where grantee = 'collective_runtime';
@@ -83,6 +88,11 @@ begin
   -- 5. Nothing has run and nothing has been spent.
   select count(*) into n from public.ag_tasks;
   raise notice 'INFO  tasks so far: %', n;
+  select count(*) into n from public.ag_tasks where status in ('queued', 'running', 'blocked', 'waiting', 'awaiting_approval', 'paused_budget');
+  if n = 0 then raise notice 'PASS  nothing is queued: no task can start when the Collective is switched on';
+  else v_failed := v_failed || format('%s task(s) are queued or waiting and would run once the Collective is on', n); end if;
+  if not g.briefing_enabled then raise notice 'PASS  the daily briefing is off: no task is created automatically';
+  else raise notice 'INFO  the daily briefing is ON: a briefing task is created each day after %:00 Central once the Collective is on', g.briefing_hour; end if;
   select count(*) into n from public.ag_usage;
   if n = 0 then raise notice 'PASS  $0 spent: the usage ledger is empty'; else v_failed := v_failed || format('the usage ledger has %s entries', n); end if;
 
