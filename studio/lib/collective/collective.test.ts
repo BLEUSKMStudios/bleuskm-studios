@@ -546,3 +546,19 @@ test("preflight: the database check passes only for a locked-down collective_run
   assert.equal(describeDb({ user: "collective_runtime", functions: 7, tables: 0, outside: 1 }).ok, false, "no grants outside agent_api");
   assert.equal(describeDb({ user: "collective_runtime", functions: 0, tables: 0, outside: 0 }).ok, false);
 });
+
+test("preflight: describeTarget explains a bad COLLECTIVE_DATABASE_URL without showing the password", async () => {
+  const { describeTarget } = await import("./preflight.ts");
+  const H = "aws-1-us-west-2.pooler.supabase.com";
+  const good = describeTarget(`postgresql://collective_runtime.diuexvyahrpmujkctlzl:Abc123xyz@${H}:6543/postgres`, H, 6543);
+  assert.deepEqual(good.problems, []);
+  assert.doesNotMatch(good.summary, /Abc123xyz/, "the password never appears");
+  const slash = describeTarget(`postgresql://collective_runtime.diuexvyahrpmujkctlzl:Ab/c9@${H}:6543/postgres`, "collective_runtime.diuexvyahrpmujkctlzl:Ab", 5432);
+  assert.ok(slash.problems.some((p) => /must be URL-encoded/.test(p)));
+  assert.ok(slash.problems.some((p) => /different host/.test(p)));
+  assert.doesNotMatch(JSON.stringify(slash), /Ab\/c9|:Ab"/, "no password fragment in the output");
+  assert.ok(describeTarget("postgresql://collective_runtime:x1@db.diuexvyahrpmujkctlzl.supabase.co:5432/postgres").problems.some((p) => /IPv6-only/.test(p)));
+  assert.ok(describeTarget(`postgresql://collective_runtime.diuexvyahrpmujkctlzl:x1@${H}:5432/postgres`).problems.some((p) => /6543/.test(p)));
+  assert.ok(describeTarget(`postgresql://collective_runtime.diuexvyahrpmujkctlzl:[x1]@${H}:6543/postgres`).problems.some((p) => /brackets/.test(p)));
+  assert.ok(describeTarget(`postgresql://collective_runtime.diuexvyahrpmujkctlzl:x1@aws-1-us-west-2.pooler.supabase.co:6543/postgres`).problems.some((p) => /not a Supabase pooler host/.test(p)));
+});
