@@ -178,3 +178,12 @@ export async function saveReference(_: ActionState, form: FormData): Promise<Act
   refresh();
   return { done: isUuid(id) ? "Reference saved." : "Reference added. Agents read it as reference only, never as approved content." };
 }
+
+/** Pre-activation checks: sign in as the runtime login, and confirm the API key (no tokens, no cost). */
+export async function checkConnections(_: ActionState, form: FormData): Promise<ActionState> {
+  await requireOwner();
+  const { checkApiKey, checkRuntimeDb } = await import("./preflight.ts");
+  const which = text(form.get("check"));
+  const r = which === "key" ? await checkApiKey() : await checkRuntimeDb();
+  return r.ok ? { done: r.message } : { error: r.message };
+}

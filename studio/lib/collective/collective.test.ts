@@ -536,3 +536,13 @@ test("engine: posts from an accepted ARCHIVE study may carry its sourced facts, 
   assert.equal(r2.outcome, "retry");
   assert.ok(!g2.calls.some((c) => c.fn === "tool" && c.args[0] === "save_output"));
 });
+
+test("preflight: the database check passes only for a locked-down collective_runtime login", async () => {
+  const { describeDb } = await import("./preflight.ts");
+  assert.equal(describeDb({ user: "collective_runtime", functions: 7, tables: 0, outside: 0 }).ok, true);
+  assert.match(describeDb({ user: "collective_runtime", functions: 7, tables: 0, outside: 0 }).message, /7 agent functions/);
+  assert.equal(describeDb({ user: "postgres", functions: 7, tables: 0, outside: 0 }).ok, false, "never the owner login");
+  assert.equal(describeDb({ user: "collective_runtime", functions: 7, tables: 3, outside: 0 }).ok, false, "no table privileges");
+  assert.equal(describeDb({ user: "collective_runtime", functions: 7, tables: 0, outside: 1 }).ok, false, "no grants outside agent_api");
+  assert.equal(describeDb({ user: "collective_runtime", functions: 0, tables: 0, outside: 0 }).ok, false);
+});

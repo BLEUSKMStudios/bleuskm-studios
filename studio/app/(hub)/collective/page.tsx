@@ -8,6 +8,7 @@ import { ProposalBody } from "@/components/collective/Proposal";
 import { HubForm, Submit } from "@/components/hub/HubForm";
 import { LocalTime } from "@/components/hub/LocalTime";
 import { PageHead } from "@/components/hub/Page";
+import { ConnectionChecks } from "./ConnectionChecks";
 import { RunNow } from "./RunNow";
 
 export const metadata = { title: "Agent HQ · BLEUSKM Studio OS" };
@@ -138,6 +139,7 @@ export default async function AgentHQ() {
           <ul className="plain-list">
             {ready.map((r) => <li key={r.key}><span className={`tag tag-sm tone-${r.set ? "good" : "muted"}`}>{r.set ? "Set" : "Not set"}</span> <code>{r.key}</code></li>)}
           </ul>
+          <ConnectionChecks />
           <p className="small">Recent proposal kinds: {[...new Set(pending.map((o) => KIND_LABEL[o.kind] ?? o.kind))].join(", ") || "none"}.</p>
         </section>
       </div>
