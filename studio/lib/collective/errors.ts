@@ -38,8 +38,12 @@ export function describe(c: ErrorClass, err?: unknown): string {
   switch (c) {
     case "transient":
       return `The AI service was busy or unreachable${status}. It will try again.`;
-    case "config":
-      return `The AI service refused the request${status}. Check the API key and model settings.`;
+    case "config": {
+      // A 400 names the exact problem (an unsupported parameter, a bad schema);
+      // a 401/403/404 means the key, the workspace or the model id.
+      const reason = err instanceof ModelError && err.message ? ` The service said: ${err.message.slice(0, 200)}` : "";
+      return `The AI service refused the request${status}.${reason || " Check the API key and model settings."}`;
+    }
     case "refusal":
       return "The model declined this request.";
     case "invalid_output":

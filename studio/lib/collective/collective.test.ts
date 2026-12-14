@@ -546,3 +546,65 @@ test("preflight: the database check passes only for a locked-down collective_run
   assert.equal(describeDb({ user: "collective_runtime", functions: 7, tables: 0, outside: 1 }).ok, false, "no grants outside agent_api");
   assert.equal(describeDb({ user: "collective_runtime", functions: 0, tables: 0, outside: 0 }).ok, false);
 });
+
+test("preflight: describeTarget explains a bad COLLECTIVE_DATABASE_URL without showing the password", async () => {
+  const { describeTarget } = await import("./preflight.ts");
+  const H = "aws-1-us-west-2.pooler.supabase.com";
+  const good = describeTarget(`postgresql://collective_runtime.diuexvyahrpmujkctlzl:Abc123xyz@${H}:6543/postgres`, H, 6543);
+  assert.deepEqual(good.problems, []);
+  assert.doesNotMatch(good.summary, /Abc123xyz/, "the password never appears");
+  const slash = describeTarget(`postgresql://collective_runtime.diuexvyahrpmujkctlzl:Ab/c9@${H}:6543/postgres`, "collective_runtime.diuexvyahrpmujkctlzl:Ab", 5432);
+  assert.ok(slash.problems.some((p) => /must be URL-encoded/.test(p)));
+  assert.ok(slash.problems.some((p) => /different host/.test(p)));
+  assert.doesNotMatch(JSON.stringify(slash), /Ab\/c9|:Ab"/, "no password fragment in the output");
+  assert.ok(describeTarget("postgresql://collective_runtime:x1@db.diuexvyahrpmujkctlzl.supabase.co:5432/postgres").problems.some((p) => /IPv6-only/.test(p)));
+  assert.ok(describeTarget(`postgresql://collective_runtime.diuexvyahrpmujkctlzl:x1@${H}:5432/postgres`).problems.some((p) => /6543/.test(p)));
+  assert.ok(describeTarget(`postgresql://collective_runtime.diuexvyahrpmujkctlzl:[x1]@${H}:6543/postgres`).problems.some((p) => /brackets/.test(p)));
+  assert.ok(describeTarget(`postgresql://collective_runtime.diuexvyahrpmujkctlzl:x1@aws-1-us-west-2.pooler.supabase.co:6543/postgres`).problems.some((p) => /not a Supabase pooler host/.test(p)));
+});
+
+// ---------------------------------------------------------------------------
+// Structured outputs: the API rejects maxLength, maxItems and minItems > 1
+// (HTTP 400), so the schema sent is the SDK-transformed one; limits are still
+// enforced on the reply by validate() with the full schema.
+// ---------------------------------------------------------------------------
+
+test("schemas sent to the API hold only keywords structured outputs accept", async () => {
+  const { apiSchema } = await import("./claude.ts");
+  const { ROUTE_SCHEMA } = await import("./schemas.ts");
+  const bad: string[] = [];
+  const walk = (s: unknown, path: string) => {
+    if (!s || typeof s !== "object") return;
+    if (Array.isArray(s)) return s.forEach((x, i) => walk(x, `${path}[${i}]`));
+    const o = s as Record<string, unknown>;
+    for (const k of ["maxLength", "minLength", "maxItems", "minimum", "maximum", "multipleOf", "oneOf"]) if (k in o) bad.push(`${path}.${k}`);
+    if (typeof o.minItems === "number" && o.minItems > 1) bad.push(`${path}.minItems`);
+    if (o.type === "object" && o.additionalProperties !== false) bad.push(`${path} additionalProperties`);
+    for (const [k, v] of Object.entries(o)) walk(v, `${path}.${k}`);
+  };
+  const kinds = ["idea", ...Object.keys(BODY).filter((k) => k !== "idea")];
+  walk(apiSchema(ROUTE_SCHEMA), "route");
+  for (const k of kinds) walk(apiSchema(replySchema(k)), k);
+  assert.deepEqual(bad, []);
+  // The original schema still carries the limits that validate() enforces.
+  assert.match(JSON.stringify(ROUTE_SCHEMA), /maxLength/);
+  assert.ok(validate(replySchema("content_draft"), { question: "", title: "x".repeat(201), summary: "", body: {} }).some((e) => /longer than 200/.test(e)));
+});
+
+test("a 400 shows the service's own reason on the task page", async () => {
+  const { describe } = await import("./errors.ts");
+  const msg = describe("config", new ModelError("invalid_request_error: output_config.format.schema: maxLength is not supported", 400));
+  assert.match(msg, /HTTP 400/);
+  assert.match(msg, /The service said: invalid_request_error: output_config\.format\.schema/);
+  assert.match(describe("config", { status: 401 }), /Check the API key/);
+});
+
+test("an already percent-encoded password is not flagged", async () => {
+  const { describeTarget } = await import("./preflight.ts");
+  // Not a real credential: the URL is assembled so secret scanners don't read it as one.
+  const url = (pw: string) => ["postgresql://collective_runtime.abcdefghijklmnopqrst", pw].join(":") + "@aws-1-us-west-2.pooler.supabase.com:6543/postgres";
+  const ok = describeTarget(url("Ab%2Fc%3Fd"));
+  assert.ok(!JSON.stringify(ok).includes("must be URL-encoded"));
+  const bad = describeTarget(url("Ab%zz"));
+  assert.ok(JSON.stringify(bad).includes("must be URL-encoded"));
+});
