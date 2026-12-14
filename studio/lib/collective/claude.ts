@@ -9,6 +9,7 @@
 
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
+import { transformJSONSchema } from "@anthropic-ai/sdk/lib/transform-json-schema";
 import type { CallModel, ModelReply, ModelRequest } from "./engine.ts";
 import { ModelError } from "./errors.ts";
 
@@ -27,6 +28,18 @@ function anthropic(): Anthropic {
   return client;
 }
 
+/** The schema as sent to the API: only the keywords structured outputs accept. */
+export function apiSchema(schema: object): Record<string, unknown> {
+  return transformJSONSchema(schema as Record<string, unknown>) as Record<string, unknown>;
+}
+
+/** The API's own one-line reason (e.g. "output_config.format.schema: ..."), never the request. */
+function apiReason(err: InstanceType<typeof Anthropic.APIError>): string {
+  const body = err.error as { error?: { type?: string; message?: string } } | undefined;
+  const m = body?.error?.message;
+  return (typeof m === "string" && m ? `${body?.error?.type ?? "error"}: ${m}` : err.message).slice(0, 200);
+}
+
 export const callClaude: CallModel = async (req: ModelRequest): Promise<ModelReply> => {
   try {
     const { data: msg, request_id } = await anthropic()
@@ -38,7 +51,11 @@ export const callClaude: CallModel = async (req: ModelRequest): Promise<ModelRep
         messages: [{ role: "user", content: req.prompt }],
         output_config: {
           effort: req.effort,
-          ...(req.schema ? { format: { type: "json_schema" as const, schema: req.schema as unknown as Record<string, unknown> } } : {}),
+          // Structured outputs accept only part of JSON Schema: maxLength, maxItems
+          // and minItems above 1 are rejected with HTTP 400. The SDK's own
+          // transform moves them into descriptions; engine.ts still enforces
+          // every limit on the reply with the full schema.
+          ...(req.schema ? { format: { type: "json_schema" as const, schema: apiSchema(req.schema) } } : {}),
         },
         ...(req.webSearch
           ? { tools: [{ type: "web_search_20260318" as const, name: "web_search" as const, max_uses: req.webSearch.maxUses }] }
@@ -70,7 +87,7 @@ export const callClaude: CallModel = async (req: ModelRequest): Promise<ModelRep
       sources,
     };
   } catch (err) {
-    if (err instanceof Anthropic.APIError) throw new ModelError(err.message.slice(0, 200), err.status ?? null);
+    if (err instanceof Anthropic.APIError) throw new ModelError(apiReason(err), err.status ?? null);
     throw err;
   }
 };

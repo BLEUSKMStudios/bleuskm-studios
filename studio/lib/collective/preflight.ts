@@ -41,7 +41,7 @@ export function describeTarget(raw: string, parsedHost?: string, parsedPort?: nu
   const port = m[2] ?? "5432 (default)";
   const database = m[3] ?? "";
   if (!password) problems.push("no password in the URL");
-  else if (/[/?#@:[\]%\s"'\\]/.test(password)) problems.push("the password contains a character that must be URL-encoded (one of / ? # @ : [ ] % space quote backslash), so the driver misreads the address; use a letters-and-numbers password, or encode it");
+  else if (/[/?#@:[\]\s"'\\]|%(?![0-9A-Fa-f]{2})/.test(password)) problems.push("the password contains a character that must be URL-encoded (one of / ? # @ : [ ] % space quote backslash), so the driver misreads the address; use a letters-and-numbers password, or encode it");
   if (password.startsWith("[") && password.endsWith("]")) problems.push("the password is still in [brackets] from the template");
   if (/^db\.[a-z0-9]+\.supabase\.co$/.test(host)) problems.push("this is the direct database host, which is IPv6-only and can't be reached from Vercel; use the shared pooler host");
   else if (!/\.pooler\.supabase\.com$/.test(host)) problems.push(`the host "${host}" is not a Supabase pooler host (expected aws-…-<region>.pooler.supabase.com)`);
