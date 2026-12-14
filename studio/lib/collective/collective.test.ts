@@ -660,3 +660,12 @@ test("a long request (full caption) reaches the producer whole, word for word", 
   // And the producer is checked against those words: 1 Instagram + 1 TikTok.
   assert.deepEqual(checkPosts({ posts: [post("instagram"), post("tiktok")] }, requestOf(plan.tasks[0].brief)), []);
 });
+
+test("a request that restates its counts is not added up", () => {
+  const ask = "two separate social media posts, each as one Instagram post and one TikTok post (two Instagram posts and two TikTok posts in total)";
+  const r = requestedPosts(ask);
+  assert.equal(r.counts.get("instagram"), 2);
+  assert.equal(r.counts.get("tiktok"), 2);
+  assert.deepEqual(checkPosts({ posts: [post("instagram"), post("tiktok"), post("instagram"), post("tiktok")] }, ask), []);
+  assert.ok(checkPosts({ posts: [post("instagram"), post("tiktok")] }, ask).length > 0, "still too few");
+});
