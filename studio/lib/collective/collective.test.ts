@@ -6,9 +6,10 @@ import { inheritedSources, runJob, type CallModel, type Gate, type GateReply, ty
 import { backoffSeconds, classify, ModelError } from "./errors.ts";
 import { bearerMatches, workerBlockReason } from "./guard.ts";
 import { costOf, modelFor, PRICES, worstCase } from "./pricing.ts";
-import { HOUSE_RULES } from "./prompts.ts";
+import { HOUSE_RULES, PLAYBOOK_BRIEFS } from "./prompts.ts";
+const PLAYBOOK_BRIEFS_FOR_TEST = () => PLAYBOOK_BRIEFS as Record<string, string>;
 import { STEPS } from "./registry.ts";
-import { BODY, checkPosts, replySchema, requestedPosts, requestOf, tidyBody, validate, withRequest } from "./schemas.ts";
+import { BODY, checkPosts, replySchema, requestedPosts, requestOf, ROUTE_SCHEMA, tidyBody, validate, withRequest } from "./schemas.ts";
 import { parseAgentLimits, parseReference, parseSettings } from "./rules.ts";
 
 const MODELS = { utility: "claude-haiku-5-5", routine: "claude-sonnet-5-5", complex: "claude-opus-5-5" };
@@ -607,4 +608,64 @@ test("an already percent-encoded password is not flagged", async () => {
   assert.ok(!JSON.stringify(ok).includes("must be URL-encoded"));
   const bad = describeTarget(url("Ab%zz"));
   assert.ok(JSON.stringify(bad).includes("must be URL-encoded"));
+});
+
+// ---------------------------------------------------------------------------
+// Long briefs and cut-off answers (first live task, Dec 14): the routing step
+// ran out of room copying the director's caption into its briefs.
+// ---------------------------------------------------------------------------
+
+const LONG_CAPTION = `FINAL CALL | CAST & CREW\n\n${"Today is the final day to submit. Submissions close tonight at 11:59 PM CST. ".repeat(18)}\n\n#BLEUSKMStudios #LoveMeLikeThis`;
+const LONG_REQUEST = `LOVE ME LIKE THIS closing campaign, post 1: one Instagram post and one TikTok post.\n\nCAPTION (use exactly as written):\n${LONG_CAPTION}\n\nCreative direction: cinematic, nocturnal, typography-led. Real campaign imagery only.`;
+
+test("a cut-off answer fails at once: no repair call, no paid retry from the queue", async () => {
+  const { gate, calls } = fakeGate();
+  const { call, reqs } = scripted([reply('{"question":"","tasks":[{"agent":"content_producer","playbook":"content_draft","title":"Post 1","brief":"FINAL CALL', { stopReason: "max_tokens" })]);
+  const r = await runJob(job("cos_route", { brief: LONG_REQUEST }), gate, call, { today: "2026-12-14" });
+  assert.equal(reqs.length, 1, "exactly one model call");
+  assert.equal(r.outcome, "failed");
+  const [outcome, cls, msg] = finished(calls);
+  assert.equal(outcome, "failed", "failed, not retry: the queue never re-runs it at cost");
+  assert.equal(cls, "invalid_output");
+  assert.match(String(msg), /cut off at the 6000-token limit/);
+  assert.match(String(msg), /not retried automatically/);
+});
+
+test("routing and drafting have room for full-length briefs and captions", () => {
+  assert.ok(STEPS.cos_route.maxTokens >= 6000);
+  assert.ok(STEPS.content_draft.maxTokens >= 16000);
+  assert.ok(STEPS.content_archive_carousel.maxTokens >= 16000);
+  // The routing brief is a short instruction; the request travels word for word.
+  const tooLong = { question: "", tasks: [{ agent: "content_producer", playbook: "content_draft", title: "t", brief: "x".repeat(801), line: "originals", after: -1 }] };
+  assert.ok(validate(ROUTE_SCHEMA, tooLong).some((e) => /longer than 800/.test(e)));
+  assert.match(String(PLAYBOOK_BRIEFS_FOR_TEST().cos_route), /never copy the director's request, captions/);
+  assert.match(String(PLAYBOOK_BRIEFS_FOR_TEST().content_draft), /exactly as written, character for character/);
+});
+
+test("a long request (full caption) reaches the producer whole, word for word", async () => {
+  const ask = LONG_REQUEST + "\n" + "Extra direction line. ".repeat(150); // about 4,800 characters
+  assert.ok(ask.length > 3000);
+  const child = withRequest("Write post 1 for Instagram and TikTok.", ask);
+  assert.ok(child.length <= 8000);
+  assert.equal(requestOf(child), ask, "nothing cut from the director's words");
+  assert.ok(requestOf(child).includes(LONG_CAPTION));
+  // Through the routing step: the saved child brief carries the whole request.
+  const { gate, calls } = fakeGate();
+  const route = { question: "", tasks: [{ agent: "content_producer", playbook: "content_draft", title: "Post 1", brief: "One Instagram and one TikTok post from the request.", line: "originals", after: -1 }] };
+  const { call } = scripted([reply(route)]);
+  const r = await runJob(job("cos_route", { brief: ask }), gate, call, { today: "2026-12-14" });
+  assert.equal(r.outcome, "done");
+  const plan = calls.find((c) => c.fn === "tool" && c.args[0] === "plan_tasks")!.args[1] as { tasks: { brief: string }[] };
+  assert.equal(requestOf(plan.tasks[0].brief), ask);
+  // And the producer is checked against those words: 1 Instagram + 1 TikTok.
+  assert.deepEqual(checkPosts({ posts: [post("instagram"), post("tiktok")] }, requestOf(plan.tasks[0].brief)), []);
+});
+
+test("a request that restates its counts is not added up", () => {
+  const ask = "two separate social media posts, each as one Instagram post and one TikTok post (two Instagram posts and two TikTok posts in total)";
+  const r = requestedPosts(ask);
+  assert.equal(r.counts.get("instagram"), 2);
+  assert.equal(r.counts.get("tiktok"), 2);
+  assert.deepEqual(checkPosts({ posts: [post("instagram"), post("tiktok"), post("instagram"), post("tiktok")] }, ask), []);
+  assert.ok(checkPosts({ posts: [post("instagram"), post("tiktok")] }, ask).length > 0, "still too few");
 });

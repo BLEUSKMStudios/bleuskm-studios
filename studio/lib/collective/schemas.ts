@@ -169,7 +169,7 @@ export const ROUTE_SCHEMA: JsonSchema = obj({
       agent: oneOf(["creative_assistant", "content_producer", "chief_of_staff"]),
       playbook: str(60),
       title: str(200),
-      brief: str(4000),
+      brief: str(800, "A short instruction for this task only. Never copy the director's request, captions or other text into it: her full request is attached to every task word for word."),
       line: oneOf(LINES),
       after: { type: "integer", description: "Index of an earlier task in this list that must be accepted first, or -1." },
     }),
@@ -263,7 +263,7 @@ const NUMBER_WORDS: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, thre
 const COUNTED =
   /\b(\d{1,2}|an?|one|two|three|four|five|six|single)\s+(?:(?:new|more|separate|short|quick|fresh|different)\s+)?(instagram|insta|ig|tik\s?-?tok|echo(?:e)?s|newsletter)\s+(?:posts?|carousels?|reels?|videos?|drafts?|stories|story|captions?|issues?|pieces?)\b/gi;
 
-/** The platforms a request names, and any per-platform post counts it states ("2 Instagram posts"). */
+/** The platforms a request names, and any per-platform post counts it states ("2 Instagram posts"); with several counts for a platform, the largest. */
 export function requestedPosts(request: string): { platforms: Set<string>; counts: Map<string, number> } {
   const platforms = new Set<string>();
   for (const [re, p] of PLATFORM_WORDS) if (re.test(request)) platforms.add(p);
@@ -271,7 +271,9 @@ export function requestedPosts(request: string): { platforms: Set<string>; count
   for (const m of request.matchAll(COUNTED)) {
     const n = /^\d+$/.test(m[1]) ? Number(m[1]) : NUMBER_WORDS[m[1].toLowerCase()];
     const p = PLATFORM_WORDS.find(([re]) => re.test(m[2]))?.[1];
-    if (p && n) counts.set(p, (counts.get(p) ?? 0) + n);
+    // Several counts for one platform ("one Instagram post for each, two Instagram
+    // posts in total") restate the request rather than add to it: the largest wins.
+    if (p && n) counts.set(p, Math.max(counts.get(p) ?? 0, n));
   }
   return { platforms, counts };
 }
@@ -301,7 +303,9 @@ const REQUEST_MARK = "\n\n---\nThe director's request, word for word:\n";
 
 /** Child tasks carry the director's original words, so the producer is checked against them, not a paraphrase. */
 export function withRequest(brief: string, request: string, max = 8000): string {
-  const tail = REQUEST_MARK + request.slice(0, 3000);
+  // The director's words come first: a long request (full captions) is kept
+  // whole, and the routing instruction gets whatever room is left.
+  const tail = REQUEST_MARK + request.slice(0, max - REQUEST_MARK.length - 200);
   return brief.slice(0, max - tail.length) + tail;
 }
 

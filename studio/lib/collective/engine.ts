@@ -169,7 +169,13 @@ export async function runJob(job: Job, gate: Gate, call: CallModel, opts: { toda
       } catch {
         value = undefined;
       }
-      problems = value === undefined ? [r.stopReason === "max_tokens" ? "the answer was cut off" : "the answer wasn't valid JSON"] : validate(schema, value);
+      // A cut-off answer would be cut off again at the same limit: stop here,
+      // with no repair call and no paid retry from the queue. The director can
+      // retry from the task page once the limit is right.
+      if (r.stopReason === "max_tokens") {
+        throw new Stop("failed", "invalid_output", `The answer was cut off at the ${step.maxTokens}-token limit, so nothing was saved. It was not retried automatically; use Try again on this task once the limit is raised.`);
+      }
+      problems = value === undefined ? ["the answer wasn't valid JSON"] : validate(schema, value);
       if (problems.length === 0) {
         const v = value as Record<string, unknown>;
         if (step.kind && step.kind !== "idea" && v.body) {

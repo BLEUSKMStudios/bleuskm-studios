@@ -13,6 +13,7 @@ export type Step = {
   reads: ReadTool[];
   /** Search the web first (only for playbooks the database marks as needing evidence). */
   research: boolean;
+  /** Output limit for the answer, thinking included (adaptive thinking is on by default). */
   maxTokens: number;
   effort: "low" | "medium" | "high";
   /** After the director accepts this work, hand it to the next agent. */
@@ -22,7 +23,7 @@ export type Step = {
 };
 
 export const STEPS: Readonly<Record<string, Step>> = {
-  cos_route: { kind: null, reads: ["marketing_read"], research: false, maxTokens: 2000, effort: "low" },
+  cos_route: { kind: null, reads: ["marketing_read"], research: false, maxTokens: 6000, effort: "low" },
   cos_daily_briefing: { kind: "briefing", reads: ["studio_digest"], research: false, maxTokens: 2500, effort: "low", expiresInDays: 2 },
   creative_ideas: { kind: "idea", reads: ["brand_context", "marketing_read", "reference_read", "output_read"], research: false, maxTokens: 6000, effort: "medium", expiresInDays: 21 },
   creative_campaign_concept: { kind: "campaign_concept", reads: ["brand_context", "marketing_read", "asset_catalog", "reference_read", "output_read"], research: false, maxTokens: 8000, effort: "medium", expiresInDays: 21 },
@@ -38,8 +39,8 @@ export const STEPS: Readonly<Record<string, Step>> = {
   creative_artist_spotlight: { kind: "artist_spotlight", reads: ["brand_context", "reference_read", "output_read"], research: true, maxTokens: 8000, effort: "medium", expiresInDays: 30 },
   creative_treatment: { kind: "treatment", reads: ["brand_context", "marketing_read", "asset_catalog", "reference_read", "output_read"], research: false, maxTokens: 8000, effort: "medium", expiresInDays: 30 },
   creative_director_note: { kind: "director_note", reads: ["brand_context", "marketing_read", "output_read"], research: false, maxTokens: 4000, effort: "medium", expiresInDays: 30 },
-  content_draft: { kind: "content_draft", reads: ["brand_context", "marketing_read", "asset_catalog", "output_read"], research: false, maxTokens: 8000, effort: "medium", expiresInDays: 21 },
-  content_archive_carousel: { kind: "content_draft", reads: ["brand_context", "asset_catalog", "reference_read", "output_read"], research: false, maxTokens: 8000, effort: "medium", expiresInDays: 21 },
+  content_draft: { kind: "content_draft", reads: ["brand_context", "marketing_read", "asset_catalog", "output_read"], research: false, maxTokens: 16000, effort: "medium", expiresInDays: 21 },
+  content_archive_carousel: { kind: "content_draft", reads: ["brand_context", "asset_catalog", "reference_read", "output_read"], research: false, maxTokens: 16000, effort: "medium", expiresInDays: 21 },
 };
 
 /** Playbooks the Chief of Staff may route to (the database re-checks every one). */
