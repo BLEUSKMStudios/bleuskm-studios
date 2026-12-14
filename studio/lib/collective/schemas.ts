@@ -169,7 +169,7 @@ export const ROUTE_SCHEMA: JsonSchema = obj({
       agent: oneOf(["creative_assistant", "content_producer", "chief_of_staff"]),
       playbook: str(60),
       title: str(200),
-      brief: str(4000),
+      brief: str(800, "A short instruction for this task only. Never copy the director's request, captions or other text into it: her full request is attached to every task word for word."),
       line: oneOf(LINES),
       after: { type: "integer", description: "Index of an earlier task in this list that must be accepted first, or -1." },
     }),
@@ -301,7 +301,9 @@ const REQUEST_MARK = "\n\n---\nThe director's request, word for word:\n";
 
 /** Child tasks carry the director's original words, so the producer is checked against them, not a paraphrase. */
 export function withRequest(brief: string, request: string, max = 8000): string {
-  const tail = REQUEST_MARK + request.slice(0, 3000);
+  // The director's words come first: a long request (full captions) is kept
+  // whole, and the routing instruction gets whatever room is left.
+  const tail = REQUEST_MARK + request.slice(0, max - REQUEST_MARK.length - 200);
   return brief.slice(0, max - tail.length) + tail;
 }
 
