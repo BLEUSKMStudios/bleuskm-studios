@@ -424,9 +424,9 @@ html, body { overflow-x: hidden !important; max-width: 100vw; }
       </a>
     </div>
 
-    <!-- LOVE ME LIKE THIS — NOW CASTING -->
-    <div class="project-card" style="position:relative">
-      <span class="preprod-badge">Now Casting</span>
+    <!-- LOVE ME LIKE THIS — CASTING CLOSED -->
+    <div class="project-card" style="position:relative;opacity:0.65;filter:grayscale(0.3)">
+      <span class="casting-now-badge" style="background:rgba(0,0,0,0.7);color:rgba(234,223,207,0.5);border:1px solid rgba(218,175,55,0.2)">Casting Closed</span>
       <a href="/love-me-like-this" style="text-decoration:none;color:inherit;display:block">
         <img src="/images/love-me-like-this-poster.png" class="thumb-img" alt="Love Me Like This">
         <div class="project-info">
@@ -434,7 +434,7 @@ html, body { overflow-x: hidden !important; max-width: 100vw; }
           <span class="project-name">LOVE ME LIKE THIS</span>
           <span class="project-year">2026</span>
         </div>
-        <a href="/casting" onclick="sessionStorage.setItem('openModal','love-me-like-this')" class="card-action-btn card-action-dim">Apply Now →</a>
+        <a href="/love-me-like-this-submissions-closed" class="card-action-btn card-action-ghost">View Casting Update →</a>
       </a>
     </div>
 
@@ -526,27 +526,14 @@ html, body { overflow-x: hidden !important; max-width: 100vw; }
 <div id="section-casting" class="prod-section" style="display:none">
 
   <div class="section-intro" style="border-left:3px solid #DAAF37">
-    <p class="section-intro-label" style="color:#DAAF37">&#9679; Casting Open Now</p>
+    <p class="section-intro-label" style="color:#DAAF37">No Open Casting Calls</p>
     <h2 class="section-intro-title">Now Casting</h2>
-    <p class="section-intro-sub">Submissions are open now. Apply to cast or join the crew.</p>
+    <p class="section-intro-sub">No casting calls are open at the moment. Check back soon.</p>
   </div>
 
-  <div class="project-rail" style="grid-template-columns:repeat(3,1fr)">
-
-    <!-- LOVE ME LIKE THIS — NOW CASTING -->
-    <div class="project-card" style="position:relative">
-      <span class="preprod-badge">Now Casting</span>
-      <a href="/love-me-like-this" style="text-decoration:none;color:inherit;display:block">
-        <img src="/images/love-me-like-this-poster.png" class="thumb-img" alt="Love Me Like This">
-        <div class="project-info">
-          <span class="project-category">SHORT FILM</span>
-          <span class="project-name">LOVE ME LIKE THIS</span>
-          <span class="project-year">2026</span>
-        </div>
-        <a href="/casting" onclick="sessionStorage.setItem('openModal','love-me-like-this')" class="card-action-btn card-action-dim">Apply Now →</a>
-      </a>
-    </div>
-
+  <div style="padding:60px 0 40px;text-align:center;border:1px solid rgba(218,175,55,0.08);background:rgba(218,175,55,0.02)">
+    <p style="font-size:0.9rem;color:rgba(234,223,207,0.4);line-height:1.8;margin-bottom:24px">No productions are casting right now. Follow our channels or subscribe to casting notifications to be first to know.</p>
+    <a href="/casting" style="display:inline-block;border:1px solid rgba(218,175,55,0.3);color:#DAAF37;font-family:'League Spartan',sans-serif;font-weight:700;font-size:0.65rem;letter-spacing:3px;text-transform:uppercase;padding:12px 28px;text-decoration:none">View Casting Hub →</a>
   </div>
 </div>
 
@@ -562,6 +549,20 @@ html, body { overflow-x: hidden !important; max-width: 100vw; }
   </div>
 
   <div class="project-rail" style="grid-template-columns:repeat(3,1fr)">
+
+    <!-- LOVE ME LIKE THIS — CLOSED -->
+    <div class="project-card" style="position:relative;opacity:0.65;filter:grayscale(0.3)">
+      <span class="casting-now-badge" style="background:rgba(0,0,0,0.7);color:rgba(234,223,207,0.5);border:1px solid rgba(218,175,55,0.2)">Casting Closed</span>
+      <a href="/love-me-like-this" style="text-decoration:none;color:inherit;display:block">
+        <img src="/images/love-me-like-this-poster.png" class="thumb-img" alt="Love Me Like This">
+        <div class="project-info">
+          <span class="project-category">SHORT FILM</span>
+          <span class="project-name">LOVE ME LIKE THIS</span>
+          <span class="project-year">2026</span>
+        </div>
+        <a href="/love-me-like-this-submissions-closed" class="card-action-btn card-action-ghost">View Casting Update →</a>
+      </a>
+    </div>
 
     <!-- THE FINAL HAND — CLOSED -->
     <div class="project-card" style="position:relative;opacity:0.65;filter:grayscale(0.3)">
