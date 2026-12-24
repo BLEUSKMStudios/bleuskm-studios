@@ -32,6 +32,16 @@ export function safeNextPath(next: string | null | undefined, fallback = "/"): s
   return next;
 }
 
+/**
+ * Where to go after signing in: a page of the hub, or the home page. Browsers
+ * drop control characters and read "\\" as "/", so either one is refused.
+ */
+export function nextAfterSignIn(next: string | null | undefined): string {
+  if (!next || next.length > 1000 || /[\u0000-\u0020\u007f\\]/.test(next)) return "/";
+  const path = safeNextPath(next);
+  return /^\/(api|auth|login|mfa|forgot-password)(\/|\?|#|$)/i.test(path) ? "/" : path;
+}
+
 export const MIN_PASSWORD_LENGTH = 12;
 
 export function passwordProblem(password: string, confirm: string): string | null {

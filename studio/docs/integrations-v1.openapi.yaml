@@ -1,0 +1,240 @@
+openapi: 3.1.0
+info:
+  title: BLEUSKM Studio OS integration API
+  version: 1.0.0
+  description: >
+    Read-only. One client:
+    rocky-dashboard-readonly. GET is the only accepted method. No endpoint
+    returns names, email addresses, phone numbers, message text, files or contracts.
+servers:
+  - url: https://studio.bleuskm.com/api/integrations/v1
+security:
+  - bearer: []
+paths:
+  /health:
+    get:
+      summary: Is the API up, and when does this credential expire
+      x-scope: any valid credential
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Health'}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /summary:
+    get:
+      summary: Counts for the dashboard home screen
+      x-scope: summary:read
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Summary'}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /tasks:
+    get:
+      summary: Production tasks
+      x-scope: tasks:read
+      parameters: &list
+        - {$ref: '#/components/parameters/updated_since'}
+        - {$ref: '#/components/parameters/cursor'}
+        - {$ref: '#/components/parameters/limit'}
+        - {$ref: '#/components/parameters/project_id'}
+        - {$ref: '#/components/parameters/view'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/TaskPage'}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /submissions:
+    get:
+      summary: Casting and crew applications, without personal details
+      x-scope: submissions:read
+      parameters: *list
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/SubmissionPage'}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /inquiries:
+    get:
+      summary: Website inquiries, by type and date only
+      x-scope: inquiries:read
+      parameters:
+        - {$ref: '#/components/parameters/updated_since'}
+        - {$ref: '#/components/parameters/cursor'}
+        - {$ref: '#/components/parameters/limit'}
+        - {$ref: '#/components/parameters/view'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/InquiryPage'}}}}
+        default: {$ref: '#/components/responses/Error'}
+  /projects:
+    get:
+      summary: Productions this credential may see
+      x-scope: projects:read
+      parameters:
+        - {$ref: '#/components/parameters/updated_since'}
+        - {$ref: '#/components/parameters/cursor'}
+        - {$ref: '#/components/parameters/limit'}
+        - {$ref: '#/components/parameters/view'}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ProjectPage'}}}}
+        default: {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes:
+    bearer: {type: http, scheme: bearer, description: 'Token prefix bsk_rdr_. Header only, never in the address.'}
+  parameters:
+    updated_since: {name: updated_since, in: query, schema: {type: string, format: date-time}, description: 'Return records changed at or after this time. Use next_updated_since from the last completed poll.'}
+    cursor: {name: cursor, in: query, schema: {type: string, maxLength: 512}, description: 'Opaque next_cursor from the previous page. Must be used with the same filters.'}
+    limit: {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 50}}
+    project_id: {name: project_id, in: query, schema: {type: string, format: uuid}}
+    view: {name: view, in: query, schema: {type: string, enum: [full, ids], default: full}, description: 'ids returns only id and updated_at, in id order, for the nightly full check. It can''t be combined with updated_since. Remove a local record only if it is missing from every page and its own updated_at is before as_of.'}
+  responses:
+    Error:
+      description: >
+        400 bad_request, 401 unauthorized, 403 insufficient_scope, 404 not_found,
+        405 method_not_allowed, 429 rate_limited (with Retry-After), 503 unavailable
+      content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required: [schema_version, request_id, error]
+      properties:
+        schema_version: {const: '1.0'}
+        request_id: {type: string}
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code: {enum: [bad_request, unauthorized, insufficient_scope, not_found, method_not_allowed, rate_limited, unavailable]}
+            message: {type: string}
+    ProjectRef:
+      type: [object, 'null']
+      additionalProperties: false
+      required: [id, title]
+      properties: {id: {type: string, format: uuid}, title: {type: string}}
+    IdOnly:
+      type: object
+      additionalProperties: false
+      required: [id, updated_at]
+      properties: {id: {type: string, format: uuid}, updated_at: {type: string, format: date-time}}
+    PageBase:
+      type: object
+      required: [schema_version, request_id, as_of, next_cursor, has_more, next_updated_since, total, data]
+      properties:
+        schema_version: {const: '1.0'}
+        request_id: {type: string}
+        as_of: {type: string, format: date-time, description: Fixed for every page of one poll}
+        next_cursor: {type: [string, 'null']}
+        has_more: {type: boolean}
+        next_updated_since: {type: [string, 'null'], format: date-time, description: 'Set on the last page of a full view only. It is as_of minus two minutes, so a record can repeat. Match on id.'}
+        total: {type: integer, description: Records matching the filters at as_of}
+        data: {type: array}
+    Health:
+      type: object
+      additionalProperties: false
+      required: [schema_version, request_id, status, api_version, server_time, credential]
+      properties:
+        schema_version: {const: '1.0'}
+        request_id: {type: string}
+        status: {enum: [ok, degraded]}
+        api_version: {const: v1}
+        server_time: {type: string, format: date-time}
+        credential:
+          type: object
+          additionalProperties: false
+          required: [client, scopes, expires_at]
+          properties:
+            client: {const: rocky-dashboard-readonly}
+            scopes: {type: array, items: {type: string}}
+            expires_at: {type: string, format: date-time}
+    Summary:
+      type: object
+      additionalProperties: false
+      required: [schema_version, request_id, as_of, projects, tasks, submissions, inquiries, by_project, links]
+      properties:
+        schema_version: {const: '1.0'}
+        request_id: {type: string}
+        as_of: {type: string, format: date-time}
+        projects:
+          type: object
+          additionalProperties: false
+          properties: {total: {type: integer}, by_status: {type: object, additionalProperties: {type: integer}}}
+        tasks:
+          type: object
+          additionalProperties: false
+          properties: {open: {type: integer}, overdue: {type: integer}, due_next_7_days: {type: integer}, blocked: {type: integer}}
+        submissions:
+          type: object
+          additionalProperties: false
+          properties:
+            total: {type: integer}
+            awaiting_review: {type: integer, description: status is submitted}
+            received_last_7_days: {type: integer}
+            by_kind: {type: object, additionalProperties: {type: integer}}
+            by_status: {type: object, additionalProperties: {type: integer}}
+        inquiries:
+          type: object
+          additionalProperties: false
+          properties: {received_last_7_days: {type: integer}, received_last_30_days: {type: integer}, by_type: {type: object, additionalProperties: {type: integer}}}
+        by_project:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, title, open_tasks, submissions]
+            properties: {id: {type: string, format: uuid}, title: {type: string}, open_tasks: {type: integer}, submissions: {type: integer}}
+        links:
+          type: object
+          additionalProperties: false
+          properties: {dashboard: {type: string, format: uri}}
+    Task:
+      type: object
+      additionalProperties: false
+      required: [id, title, status, stage, due_on, completed_on, project, updated_at, url]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        status: {enum: [todo, in_progress, blocked, done]}
+        stage: {type: [string, 'null']}
+        due_on: {type: [string, 'null'], format: date}
+        completed_on: {type: [string, 'null'], format: date}
+        project: {$ref: '#/components/schemas/ProjectRef'}
+        updated_at: {type: string, format: date-time}
+        url: {type: string, format: uri}
+    Submission:
+      type: object
+      additionalProperties: false
+      required: [id, kind, status, role, project, received_at, updated_at, url]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {enum: [cast, crew, crew_general]}
+        status: {enum: [submitted, reviewing, shortlisted, selftape_invited, selftape_received, callback, audition, selected, on_hold, offered, cast, not_selected, withdrawn, received]}
+        role: {type: [string, 'null'], description: 'The role or crew position, never the person'}
+        project: {$ref: '#/components/schemas/ProjectRef'}
+        received_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        url: {type: string, format: uri}
+    Inquiry:
+      type: object
+      additionalProperties: false
+      required: [id, kind, type, status, received_at, updated_at, url]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {enum: [project_inquiry, general_inquiry]}
+        type: {type: string, description: 'One of the form''s fixed choices, otherwise Other. Never text the visitor typed.'}
+        status: {enum: [received], description: Studio OS has no handled state for inquiries today}
+        received_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        url: {type: string, format: uri}
+    Project:
+      type: object
+      additionalProperties: false
+      required: [id, title, type, status, current_stage, start_date, end_date, stages, updated_at, url]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        type: {type: [string, 'null']}
+        status: {enum: [planning, active, wrapped, archived]}
+        current_stage: {type: [string, 'null']}
+        start_date: {type: [string, 'null'], format: date}
+        end_date: {type: [string, 'null'], format: date}
+        stages: {type: array, items: {type: object, additionalProperties: false, required: [stage, status], properties: {stage: {type: string}, status: {enum: [not_started, in_progress, complete]}}}}
+        updated_at: {type: string, format: date-time}
+        url: {type: string, format: uri}
+    TaskPage: {allOf: [{$ref: '#/components/schemas/PageBase'}, {properties: {data: {items: {anyOf: [{$ref: '#/components/schemas/Task'}, {$ref: '#/components/schemas/IdOnly'}]}}}}]}
+    SubmissionPage: {allOf: [{$ref: '#/components/schemas/PageBase'}, {properties: {data: {items: {anyOf: [{$ref: '#/components/schemas/Submission'}, {$ref: '#/components/schemas/IdOnly'}]}}}}]}
+    InquiryPage: {allOf: [{$ref: '#/components/schemas/PageBase'}, {properties: {data: {items: {anyOf: [{$ref: '#/components/schemas/Inquiry'}, {$ref: '#/components/schemas/IdOnly'}]}}}}]}
+    ProjectPage: {allOf: [{$ref: '#/components/schemas/PageBase'}, {properties: {data: {items: {anyOf: [{$ref: '#/components/schemas/Project'}, {$ref: '#/components/schemas/IdOnly'}]}}}}]}

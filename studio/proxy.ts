@@ -1,9 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { nextAfterSignIn } from "./lib/auth/decide.ts";
 
 // Keeps the sign-in session fresh on every request and sends signed-out
 // visitors to the sign-in page. Each page still checks access on the server
 // itself (lib/auth/session.ts); this is only the first gate.
+// /api/integrations/v1 checks its own access token and never uses a session.
 // /api/intake checks its own server secret (the website calls it), and
 // /api/collective/tick checks the cron secret. /upload,
 // /sign, /d (materials) and /cs (call sheets) and their APIs are personal
@@ -11,7 +13,10 @@ import { NextResponse, type NextRequest } from "next/server";
 // checks its own secret token and shows only that person's invitation.
 const PUBLIC_PATHS = ["/login", "/forgot-password", "/auth/confirm", "/auth/signout", "/robots.txt", "/api/intake", "/api/collective/tick", "/upload", "/api/selftape", "/sign", "/api/sign", "/d", "/cs", "/u"];
 
+const API_PATH = "/api/integrations/v1";
+
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === API_PATH || request.nextUrl.pathname.startsWith(`${API_PATH}/`)) return NextResponse.next();
   let response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -34,7 +39,9 @@ export async function proxy(request: NextRequest) {
   if (!data.user && !isPublic) {
     const to = request.nextUrl.clone();
     to.pathname = "/login";
-    to.search = "";
+    // Come back to the page they asked for, once signed in.
+    const next = request.method === "GET" ? nextAfterSignIn(path + request.nextUrl.search) : "/";
+    to.search = next === "/" ? "" : `?next=${encodeURIComponent(next)}`;
     return NextResponse.redirect(to);
   }
   return response;
