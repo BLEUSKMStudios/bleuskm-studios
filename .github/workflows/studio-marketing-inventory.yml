@@ -1,0 +1,46 @@
+# Counts the live marketing records before anything moves to Rocky (step 1 of
+# the production-only restructure). Read-only: totals, statuses and switches.
+#
+# Manual start only, from main, and it waits for Zaria's approval in the
+# protected "supabase-staging" environment (which is the LIVE database). It
+# applies no migration, deploys nothing, and calls no AI or email service.
+name: Studio OS marketing inventory (read-only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-staging
+  cancel-in-progress: false
+
+jobs:
+  count:
+    name: Count the live marketing records (read-only, needs approval)
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: supabase-staging
+    env:
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SUPABASE_POOLER_HOST: aws-1-us-west-2.pooler.supabase.com
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install psql
+        run: sudo apt-get update -q && sudo apt-get install -y -q postgresql-client
+      - name: Check the environment is configured
+        run: |
+          for v in SUPABASE_DB_PASSWORD SUPABASE_PROJECT_REF; do
+            if [ -z "${!v}" ]; then echo "::error::$v is not set in the supabase-staging environment"; exit 1; fi
+          done
+      - name: Build the database connection
+        run: |
+          pw=$(python3 -c 'import os,urllib.parse;print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"],safe=""))')
+          url="postgresql://postgres.${SUPABASE_PROJECT_REF}:${pw}@${SUPABASE_POOLER_HOST}:5432/postgres?sslmode=require"
+          echo "::add-mask::$pw"
+          echo "::add-mask::$url"
+          echo "LIVE_DB_URL=$url" >> "$GITHUB_ENV"
+      - name: Count records, statuses and switches (read-only)
+        run: psql "$LIVE_DB_URL" -X -f .github/scripts/marketing-inventory.sql
