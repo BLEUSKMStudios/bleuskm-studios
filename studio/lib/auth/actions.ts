@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { passwordProblem } from "./decide.ts";
+import { nextAfterSignIn, passwordProblem } from "./decide.ts";
 
 export type FormState = { error?: string; done?: string } | undefined;
 
@@ -17,7 +17,9 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   // One message for every failure, so the form never reveals which emails have accounts.
   if (error) return { error: "That email and password don't match an active account." };
-  redirect("/");
+  // /mfa asks for the second step when it's needed, then goes on to the page.
+  const next = nextAfterSignIn(text(form.get("next")));
+  redirect(next === "/" ? "/" : `/mfa?next=${encodeURIComponent(next)}`);
 }
 
 export async function requestPasswordReset(_: FormState, form: FormData): Promise<FormState> {

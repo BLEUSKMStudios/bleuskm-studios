@@ -14,6 +14,7 @@ const CARDS = [
   { href: "/settings/productions", title: "Productions & lifecycle", text: "Details, lifecycle stages, the sections each production uses, and team role labels." },
   { href: "/settings/senders", title: "Email senders", text: "What each studio address is in Zoho and Brevo, confirmed by you. Nothing is sent from an address until it's marked here." },
   { href: "/settings/marketing", title: "Marketing settings", text: "Posting targets, the monthly AI cap and which model does what, and the limits on opportunity research." },
+  { href: "/settings/integrations", title: "Integrations", text: "Read-only access for Rocky's dashboard: what it may see, its tokens, and what it asked for." },
   { href: "/settings/audit", title: "Audit log", text: "Every change to people, access, productions and records, with who made it and when." },
   { href: "/status", title: "System status", text: "Database connection, security rules and migrations on this environment." },
 ];
