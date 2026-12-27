@@ -159,6 +159,28 @@ jobs:
             case "$allow" in "*"|"$origin") ;; *) echo "::error::browser uploads from $origin would be blocked"; fail=1;; esac
           done
           exit $fail
+      - name: Rocky's API answers as switched off (signed out, read-only)
+        run: |
+          # While the API is off, every address and method gives the same 404.
+          fail=0
+          for origin in "$STUDIO" https://studio.bleuskm.com; do
+            for e in health summary tasks submissions inquiries projects; do
+              for method in GET POST; do
+                out=$(curl -s -m 20 -w ' %{http_code}' -X "$method" -H 'Authorization: Bearer not-a-token' "$origin/api/integrations/v1/$e")
+                echo "$method $origin $e: ${out##* }"
+                [ "${out##* }" = 404 ] && echo "$out" | grep -q '"code":"not_found"' || { echo "::error::$method $e did not answer as switched off"; fail=1; }
+              done
+            done
+          done
+          out=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$STUDIO/settings/integrations")
+          echo "/settings/integrations signed out: $out"
+          case "$out" in 30[0-9]*login*) ;; *) fail=1;; esac
+          key=$(grep -oE "publishableKey: *'[^']+'" shared/casting-config.js | sed -E "s/.*'([^']+)'/\1/")
+          for f in integration_overview integration_set_access integration_issue_token integration_revoke_token; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$SB/rest/v1/rpc/$f" -H "apikey: $key" -H 'Content-Type: application/json' -d '{}')
+            echo "rpc $f signed out: $code (anything but 200 = refused)"; [ "$code" = 200 ] && fail=1
+          done
+          exit $fail
       - name: Check the studio.bleuskm.com address (read-only, no secret sent)
         continue-on-error: true
         run: |
