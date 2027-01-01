@@ -123,7 +123,9 @@ test("nav: a person sees only granted sections, never owner pages", () => {
   const keys = groups.flatMap((g) => g.items.map((i) => i.key));
   assert.ok(keys.includes("casting"));
   assert.ok(keys.includes("productions"));
-  for (const k of ["crew", "administration", "settings", "activity", "communications"]) assert.ok(!keys.includes(k), k);
+  for (const k of ["crew", "administration", "settings", "activity"]) assert.ok(!keys.includes(k), k);
+  assert.ok(keys.includes("communications"), "everyone has Messages");
+  assert.deepEqual(navFor(false, [{ production_id: P1, section_key: "casting", level: "view" }], true).flatMap((g) => g.items.map((i) => i.href)), ["/messages"], "cast, crew and network members see Messages only");
   assert.ok(!groups.some((g) => g.key === "post"), "empty groups are hidden");
 });
 test("nav: every nav section is a real section", () => {
@@ -144,7 +146,7 @@ test("nav: the retired Marketing & Publicity and Agent HQ sections are gone", ()
   const hrefs = navFor(true, []).flatMap((g) => g.items.map((i) => i.href));
   assert.ok(!hrefs.some((h) => h.startsWith("/marketing") || h.startsWith("/collective")));
   for (const s of ["marketing", "business_dev", "publicity"]) assert.ok(!(GRANTABLE_SECTIONS as readonly string[]).includes(s), s);
-  assert.ok(hrefs.includes("/communications"), "Communications stays");
+  assert.ok(NAV.flatMap((g) => g.items).some((i) => i.label === "Communications" && i.href === "/messages"), "Communications stays");
 });
 test("nav: every module page is in the menu", () => {
   const hrefs = new Set(NAV.flatMap((g) => g.items.map((i) => i.href)));

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { decide, type Decision } from "./decide.ts";
 
-export type Me = { id: string; email: string; fullName: string; isOwner: boolean };
+export type Me = { id: string; email: string; fullName: string; isOwner: boolean; role: string };
 
 /**
  * Checks the session with Supabase (never trusting the browser alone) and
@@ -18,7 +18,7 @@ export const loadSession = cache(async function loadSession() {
   if (!user) return { supabase, me: null, decision: decide({ signedIn: false, profile: null, hasAuthenticator: false, passedAuthenticator: false }) };
 
   const [{ data: profile }, { data: aal }, { data: factors }] = await Promise.all([
-    supabase.from("profiles").select("id, email, full_name, is_owner, status").eq("id", user.id).maybeSingle(),
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
     supabase.auth.mfa.listFactors(),
   ]);
@@ -30,7 +30,7 @@ export const loadSession = cache(async function loadSession() {
     passedAuthenticator: aal?.currentLevel === "aal2",
   });
   const me: Me | null = profile
-    ? { id: profile.id, email: profile.email, fullName: profile.full_name, isOwner: profile.is_owner }
+    ? { id: profile.id, email: profile.email, fullName: profile.full_name, isOwner: profile.is_owner, role: profile.is_owner ? "owner" : (profile.hub_role as string | undefined) ?? "team" }
     : null;
   return { supabase, me, decision };
 });

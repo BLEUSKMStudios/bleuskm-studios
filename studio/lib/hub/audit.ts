@@ -66,6 +66,18 @@ export function describeAudit(r: AuditRow, n: Names): string {
       if (r.action === "DELETE") return `${p}: department ${str(row.name)} removed`;
       return `${p}: department ${str(old.name)} renamed to ${str(row.name)}`;
     }
+    case "chat_channels": {
+      const name = str(row.name);
+      if (r.action === "INSERT") return `Created the channel ${name}`;
+      if (r.action === "DELETE") return `Deleted the channel ${name}`;
+      if (!old.archived_at !== !row.archived_at) return `${row.archived_at ? "Closed" : "Reopened"} the channel ${name}`;
+      return `Updated the channel ${name}`;
+    }
+    case "chat_members": {
+      if (r.action === "INSERT" || (old.status !== row.status && row.status === "active")) return `Added ${person(row.user_id)} to a channel`;
+      if (r.action === "DELETE" || old.status !== row.status) return `Removed ${person(row.user_id)} from a channel`;
+      return `Changed ${person(row.user_id)}'s role in a channel`;
+    }
     default: {
       const def = MODULES.find((m) => m.table === r.table_name);
       if (def) {

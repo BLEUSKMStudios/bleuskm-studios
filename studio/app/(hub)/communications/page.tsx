@@ -229,6 +229,7 @@ export default async function Communications({ searchParams }: { searchParams: P
     <>
       <PageHead title="Communications" lead="The studio inbox, everything sent from Studio OS, and Brevo templates, campaigns and lists." />
       <nav className="subtabs" aria-label="Communications">
+        <Link href="/messages">Messages</Link>
         {TABS.map(([k, l]) => <Link key={k} href={`/communications?tab=${k}`} className={k === tab ? "on" : undefined} aria-current={k === tab ? "page" : undefined}>{l}</Link>)}
       </nav>
       {tab === "inbox" && studio && zohoConfigured() && sendNote && <p className="small" style={{ marginTop: -8 }}>Replying is switched off. {sendNote.includes("COMMS_SEND_ENABLED") ? "The owner can turn it on with COMMS_SEND_ENABLED=on." : ""}</p>}

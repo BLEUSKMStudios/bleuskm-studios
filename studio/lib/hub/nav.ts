@@ -58,7 +58,8 @@ export const NAV: readonly NavGroup[] = [
   },
   {
     key: "operations", label: "Studio Operations", items: [
-      { key: "communications", label: "Communications", href: "/communications", section: "communications" },
+      // Opens Messages (everyone); the email tabs inside need Communications access.
+      { key: "communications", label: "Communications", href: "/messages", section: null },
       { key: "contacts", label: "Contacts", href: "/contacts", section: "contacts" },
       { key: "settings", label: "Settings & Administration", href: "/settings", section: null, ownerOnly: true },
     ],
@@ -67,6 +68,7 @@ export const NAV: readonly NavGroup[] = [
 
 /** Pages that live inside another menu entry (internal tabs), for highlighting it. */
 export const NAV_ALIASES: Record<string, string> = {
+  "/communications": "/messages",
   "/shoot-schedule": "/scheduling",
   "/call-sheets": "/scheduling",
   "/editing": "/post",
@@ -84,10 +86,11 @@ export function holdsSection(grants: readonly Grant[], section: string): boolean
 }
 
 /** The menu for one person: items they may open, and only groups with items. */
-export function navFor(isOwner: boolean, grants: readonly Grant[]): NavGroup[] {
+export function navFor(isOwner: boolean, grants: readonly Grant[], messagesOnly = false): NavGroup[] {
   return NAV.map((g) => ({
     ...g,
     items: g.items.filter((i) => {
+      if (messagesOnly) return i.key === "communications"; // cast, crew and network members
       if (i.ownerOnly) return isOwner;
       if (i.section === null) return true;
       return isOwner || holdsSection(grants, i.section);

@@ -11,6 +11,7 @@ import { RecordForm } from "@/components/hub/RecordForm";
 import { ModuleTable } from "@/components/hub/ModuleTable";
 import { ActionForm } from "@/components/hub/ActionForm";
 import { deleteModuleRecord } from "@/lib/hub/module-actions";
+import { SharePanel } from "@/components/chat/SharePanel";
 import { ScriptPanels } from "@/components/hub/ScriptPanels";
 import { DocumentPanels } from "@/components/hub/DocumentPanels";
 import { CallSheetPanels } from "@/components/callsheets/CallSheetPanels";
@@ -69,6 +70,7 @@ export default async function RecordPage({ params }: { params: Promise<{ module:
       {def.key === "scripts" && <ScriptPanels row={row} canEdit={canEdit} blocked={blocked} />}
       {def.table === "documents" && <DocumentPanels row={row} canEdit={canEdit} blocked={blocked} />}
       {def.key === "call-sheets" && <CallSheetPanels row={row} canEdit={canEdit} blocked={blocked} />}
+      {canEdit && !blocked && (def.table === "call_sheets" || def.table === "schedule_events" || def.table === "documents") && <SharePanel table={def.table} row={row} />}
 
       {childDef && children && (
         <section className="panel">
