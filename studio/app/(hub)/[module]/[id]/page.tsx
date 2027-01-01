@@ -14,6 +14,7 @@ import { deleteModuleRecord } from "@/lib/hub/module-actions";
 import { SharePanel } from "@/components/chat/SharePanel";
 import { ScriptPanels } from "@/components/hub/ScriptPanels";
 import { DocumentPanels } from "@/components/hub/DocumentPanels";
+import { RosterPanels } from "@/components/hub/RosterPanels";
 import { CallSheetPanels } from "@/components/callsheets/CallSheetPanels";
 
 // One record: its details, the edit form (with Edit access) and any child list.
@@ -71,6 +72,8 @@ export default async function RecordPage({ params }: { params: Promise<{ module:
       {def.table === "documents" && <DocumentPanels row={row} canEdit={canEdit} blocked={blocked} />}
       {def.key === "call-sheets" && <CallSheetPanels row={row} canEdit={canEdit} blocked={blocked} />}
       {canEdit && !blocked && (def.table === "call_sheets" || def.table === "schedule_events" || def.table === "documents") && <SharePanel table={def.table} row={row} />}
+
+      {def.table === "production_team" && <RosterPanels row={row} />}
 
       {childDef && children && (
         <section className="panel">

@@ -71,7 +71,7 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
     <>
       <PageHead
         title={c.full_name as string}
-        lead={<><Link className="link" href="/contacts">Contacts</Link> · {CATEGORY_LABEL[c.category as string] ?? c.category}{c.email_status !== "ok" ? <> · <span className="tag tone-bad">{c.email_status as string}</span></> : null}</>}
+        lead={<><Link className="link" href="/contacts">Contacts</Link> · {CATEGORY_LABEL[c.category as string] ?? c.category}{me.isOwner || me.role === "coordinator" ? <> · <Link className="link" href={`/people/invite?contact=${id}`}>Invite to Studio OS</Link></> : null}{c.email_status !== "ok" ? <> · <span className="tag tone-bad">{c.email_status as string}</span></> : null}</>}
       />
 
       <div className="cards" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))" }}>
