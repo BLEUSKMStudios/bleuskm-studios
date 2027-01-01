@@ -60,10 +60,11 @@ export const WORKSPACES: readonly Workspace[] = [
   },
   {
     key: "applications", title: "Applications", section: "casting",
-    lead: "Every cast and crew application in one place, from the website and from imports.",
+    lead: "Every cast and crew application and project inquiry in one place, from the website and from imports.",
     tabs: [
       { key: "cast", label: "Cast applications", view: "applications-cast" },
       { key: "crew", label: "Crew applications", view: "applications-crew" },
+      { key: "inquiries", label: "Project inquiries", view: "inquiries", section: "contacts" },
     ],
   },
 ];

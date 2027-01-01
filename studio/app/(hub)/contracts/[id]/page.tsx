@@ -124,7 +124,7 @@ export default async function AgreementPage({ params, searchParams }: { params: 
             <input type="hidden" name="id" value={r.id} />
             <input type="hidden" name="template_key" value={r.template_key} />
             <label className="field"><span>Signer&apos;s email</span><input type="email" name="signer_email" defaultValue={r.signer_email} required /></label>
-            {formFields(tplRow.key, tplRow.body).map((k) => {
+            {formFields(tplRow.key, tplRow.body, me.isOwner).map((k) => {
               const f = FIELDS[k];
               const v = k === "recipient_name" ? r.signer_name : r.fields[k] ?? "";
               return (

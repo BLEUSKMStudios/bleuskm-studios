@@ -1,13 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chatFileType, groupChannels, isMessagesOnly, isPushEndpoint, mentionedIn, pieces, pushPayload, type Channel, type Person } from "./rules.ts";
+import { chatFileType, groupChannels, isPushEndpoint, mentionedIn, pieces, pushPayload, type Channel, type Person } from "./rules.ts";
 
 const people = [{ id: "a", name: "Ana" }, { id: "b", name: "Ana Maria" }, { id: "c", name: "J. (Jo) Lee" }] as Person[];
 
-test("chat: cast, crew and network members use Messages only", () => {
-  for (const r of ["cast", "crew", "network"]) assert.ok(isMessagesOnly(r), r);
-  for (const r of ["owner", "coordinator", "team", null, undefined]) assert.ok(!isMessagesOnly(r), String(r));
-});
 test("chat: mentions match the longest name, and @everyone", () => {
   assert.deepEqual(mentionedIn("hi @Ana Maria", people), { ids: ["b"], all: false });
   assert.deepEqual(mentionedIn("@Ana and @everyone", people), { ids: ["a"], all: true });

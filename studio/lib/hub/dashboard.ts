@@ -1,6 +1,7 @@
 import "server-only";
 
 import { loadSession } from "@/lib/auth/session";
+import { isCrewCall } from "./casting-core.ts";
 import { MODULES } from "./modules.ts";
 import { addDays, studioToday } from "./dates.ts";
 
@@ -58,18 +59,42 @@ export async function upcomingDeadlines(): Promise<Deadline[]> {
 
 export type Notice = { tone: "warn" | "info" | "bad"; text: string; href?: string };
 
-/** Things that need attention, from records this person can see. */
+/** Things that need attention, from records this person can see (Row Level Security filters every count). */
 export async function notices(): Promise<Notice[]> {
   const { supabase } = await loadSession();
   const today = studioToday();
-  const [{ count: fresh }, { count: overdue }, { count: blocked }] = await Promise.all([
-    supabase.from("casting_applications").select("id", { count: "exact", head: true }).eq("status", "submitted"),
-    supabase.from("production_tasks").select("id", { count: "exact", head: true }).lt("due_on", today).neq("status", "done"),
-    supabase.from("production_tasks").select("id", { count: "exact", head: true }).eq("status", "blocked"),
+  const now = new Date();
+  const soon = new Date(now.getTime() + 3 * 86400_000).toISOString();
+  const count = (table: string) => supabase.from(table).select("id", { count: "exact", head: true });
+  const [fresh, calls, inquiries, overdue, blocked, drafts, unsigned, lapsing, lapsed, materials, { data: sheets }] = await Promise.all([
+    supabase.from("casting_applications").select("call_id").eq("status", "submitted").limit(5000),
+    supabase.from("casting_calls").select("id, public_slug").limit(500),
+    count("intake_submissions").in("kind", ["inquiry", "client_inquiry"]).is("handled_at", null).neq("status", "spam"),
+    count("production_tasks").lt("due_on", today).neq("status", "done"),
+    count("production_tasks").eq("status", "blocked"),
+    count("contract_requests").eq("status", "draft"),
+    count("contract_requests").in("status", ["sent", "viewed"]).gt("expires_at", soon),
+    count("contract_requests").in("status", ["sent", "viewed"]).gt("expires_at", now.toISOString()).lte("expires_at", soon),
+    count("contract_requests").or(`status.eq.expired,and(status.in.(sent,viewed),expires_at.lte.${now.toISOString()})`),
+    count("onboarding_packages").in("status", ["sent", "opened"]).eq("require_ack", true),
+    supabase.from("call_sheet_sends").select("id, call_sheet_id, call_sheets!inner(shoot_date)").in("status", ["sent", "opened"]).gte("call_sheets.shoot_date", today).limit(500),
   ]);
+  const crewCalls = new Set((calls.data ?? []).filter((c) => isCrewCall(c.public_slug as string)).map((c) => c.id as string));
+  const crewApps = (fresh.data ?? []).filter((a) => crewCalls.has(a.call_id as string)).length;
+  const castApps = (fresh.data ?? []).length - crewApps;
+  const n = (x: number | null, one: string, many = `${one}s`) => `${x} ${x === 1 ? one : many}`;
   const out: Notice[] = [];
-  if (fresh) out.push({ tone: "info", text: `${fresh} new casting application${fresh === 1 ? "" : "s"} waiting for review`, href: "/casting" });
-  if (overdue) out.push({ tone: "bad", text: `${overdue} task${overdue === 1 ? " is" : "s are"} past due`, href: "/tracking" });
-  if (blocked) out.push({ tone: "warn", text: `${blocked} task${blocked === 1 ? " is" : "s are"} blocked`, href: "/tracking" });
+  const add = (c: number | null | undefined, tone: Notice["tone"], text: (c: number) => string, href: string) => { if (c) out.push({ tone, text: text(c), href }); };
+  add(castApps, "info", (c) => `${n(c, "new cast application")} to review`, "/applications?tab=cast&status=submitted");
+  add(crewApps, "info", (c) => `${n(c, "new crew application")} to review`, "/applications?tab=crew&status=submitted");
+  add(inquiries.count, "info", (c) => `${n(c, "project inquiry", "project inquiries")} to handle`, "/applications?tab=inquiries");
+  add(overdue.count, "bad", (c) => `${n(c, "task is", "tasks are")} past due`, "/tracking");
+  add(blocked.count, "warn", (c) => `${n(c, "task is", "tasks are")} blocked`, "/tracking");
+  add(drafts.count, "info", (c) => `${n(c, "agreement")} drafted but not sent`, "/contracts?status=draft");
+  add(lapsing.count, "warn", (c) => `${n(c, "unsigned agreement expires", "unsigned agreements expire")} within 3 days`, "/contracts");
+  add(lapsed.count, "bad", (c) => `${n(c, "agreement")} expired without a signature`, "/contracts?status=expired");
+  add(unsigned.count, "info", (c) => `${n(c, "agreement")} waiting for a signature`, "/contracts");
+  add(materials.count, "info", (c) => `${n(c, "person hasn't", "people haven't")} confirmed their onboarding materials`, "/onboarding");
+  add((sheets ?? []).length, "warn", (c) => `${n(c, "person hasn't", "people haven't")} confirmed an upcoming call sheet`, "/scheduling?tab=call-sheets");
   return out;
 }

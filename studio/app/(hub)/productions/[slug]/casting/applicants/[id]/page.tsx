@@ -5,7 +5,7 @@ import { NoAccess, PageHead } from "@/components/hub/Page";
 import { HubForm, Submit } from "@/components/hub/HubForm";
 import { addNote, deleteNote, saveSession, sendEmails, updateApplication } from "@/lib/hub/casting-actions";
 import {
-  APP_COLS, MATERIAL_COLS, materialKey, signMaterials, MESSAGE_COLS, SESSION_COLS, castingAccess, callsAndRoles, peopleNames, templatesFor,
+  APP_COLS, MATERIAL_COLS, materialKey, signMaterials, MESSAGE_COLS, SESSION_COLS, castingAccess, callsAndRoles, peopleNames, sendableTemplates, templatesFor,
   type Application, type Material, type Message, type Note, type Session,
 } from "@/lib/hub/casting-data";
 import {
@@ -270,7 +270,7 @@ export default async function ApplicantPage({ params }: { params: Promise<{ slug
       <section className="panel">
         <h2>Email</h2>
         {canEdit && (brevoConfigured() ? (
-          <EmailComposer action={sendEmails} templates={templates} vars={vars} applicationId={a.id} productionId={p.id} statusLabels={APP_STATUS_LABEL} from={senderEmailFor(call?.public_slug)} />
+          <EmailComposer action={sendEmails} templates={sendableTemplates(templates, isCrew ? "crew" : "cast")} vars={vars} applicationId={a.id} productionId={p.id} statusLabels={APP_STATUS_LABEL} from={senderEmailFor(call?.public_slug)} />
         ) : <p className="msg error">Sending is switched off until BREVO_KEY is added to the hub&apos;s Vercel project.</p>)}
         <h2 style={{ marginTop: 18 }}>Sent</h2>
         {messages.length === 0 && <p className="small">No emails sent from Studio OS yet. (The automatic “submission received” email is sent by the website.)</p>}

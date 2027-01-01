@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { decide, safeNextPath, passwordProblem, type SessionFacts } from "./decide.ts";
 
-const active = { isOwner: false, status: "active" as const };
-const owner = { isOwner: true, status: "active" as const };
+const active = { needsAuthenticator: false, status: "active" as const };
+const owner = { needsAuthenticator: true, status: "active" as const };
 const base: SessionFacts = { signedIn: true, profile: active, hasAuthenticator: false, passedAuthenticator: false };
 
 test("signed-out visitors are sent to sign in", () => {
@@ -16,12 +16,12 @@ test("an account without a profile is blocked", () => {
 
 test("a deactivated person is blocked even with a valid session and authenticator", () => {
   assert.equal(
-    decide({ ...base, profile: { isOwner: false, status: "deactivated" }, hasAuthenticator: true, passedAuthenticator: true }).kind,
+    decide({ ...base, profile: { needsAuthenticator: false, status: "deactivated" }, hasAuthenticator: true, passedAuthenticator: true }).kind,
     "blocked",
   );
 });
 
-test("the owner must set up an authenticator app before anything else", () => {
+test("the owner (or coordinator) must set up an authenticator app before anything else", () => {
   assert.equal(decide({ ...base, profile: owner }).kind, "set-up-authenticator");
 });
 

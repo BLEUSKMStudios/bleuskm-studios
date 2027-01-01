@@ -1,7 +1,10 @@
 // Messages: shapes and small rules shared by the server and the browser.
 // Pure code (unit-tested). The database decides who may read or do anything.
 
-export type Role = "owner" | "coordinator" | "team" | "cast" | "crew" | "network" | null;
+import type { AnyRole } from "../hub/roles.ts";
+export { ROLE_LABEL } from "../hub/roles.ts";
+
+export type Role = AnyRole | null;
 export type ChannelKind = "announcement" | "team" | "admin" | "network" | "production" | "department" | "group" | "dm";
 
 export type Channel = {
@@ -34,14 +37,6 @@ export type Managed = {
 };
 export type SharedFile = FileInfo & { at: string; by: string };
 
-export const ROLE_LABEL: Record<Exclude<Role, null>, string> = {
-  owner: "Studio owner", coordinator: "Production coordinator", team: "Studio team", cast: "Cast", crew: "Crew", network: "Creative network",
-};
-
-/** Cast, crew and network members use Messages only. Everyone else also works in the hub. */
-export function isMessagesOnly(role: string | null | undefined): boolean {
-  return role === "cast" || role === "crew" || role === "network";
-}
 
 /** The list on the left: studio channels, one group per production, then conversations. */
 export function groupChannels(channels: readonly Channel[]): { key: string; label: string; channels: Channel[] }[] {

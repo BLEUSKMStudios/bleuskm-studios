@@ -18,7 +18,7 @@ import {
   cleanValue, cleanValues, fieldsOf, freeze, identityForTemplate, missingRequired, renderAgreement, sha256, textToClauses, thaw,
   type TemplateBody,
 } from "./render.ts";
-import { REQUEST_COLS, SIGNATURE_BUCKET, STUDIO_SIGNATURE_PATH, TEMPLATE_COLS, effectiveStatus, ensureLibrary, type RequestRow, type TemplateRow } from "./data.ts";
+import { REQUEST_COLS, SIGNATURE_BUCKET, STUDIO_SIGNATURE_PATH, TEMPLATE_COLS, effectiveStatus, ensureLibrary, studioRep, type RequestRow, type TemplateRow } from "./data.ts";
 
 export type ActionState = { error?: string; done?: string } | undefined;
 const text = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() : "");
@@ -157,15 +157,17 @@ async function templateFor(supabase: SupabaseClient, key: string): Promise<{ app
   return { approved: rows.find((r) => r.status === "approved") ?? null, latest: rows[0] ?? null };
 }
 
-function readValues(form: FormData, body: TemplateBody): Record<string, string> {
+async function readValues(form: FormData, body: TemplateBody, me: Me): Promise<Record<string, string>> {
   const allowed = [...new Set([...fieldsOf(body), "studio_rep_name", "studio_rep_title"])];
   const raw: Record<string, unknown> = {};
   for (const k of allowed) raw[k] = form.get(`f_${k}`);
+  // Only the owner can change who represents the studio.
+  if (!me.isOwner) Object.assign(raw, await studioRep(me));
   return cleanValues(raw, allowed);
 }
 
 export async function createAgreement(_: ActionState, form: FormData): Promise<ActionState> {
-  await requireSignedIn();
+  const me = await requireSignedIn();
   const blocked = writeBlockReason();
   if (blocked) return { error: blocked };
   const productionId = text(form.get("production_id"));
@@ -174,7 +176,7 @@ export async function createAgreement(_: ActionState, form: FormData): Promise<A
   const t = await templateFor(supabase, text(form.get("template_key")));
   const tpl = t.approved ?? t.latest;
   if (!tpl) return { error: "Choose an agreement template." };
-  const values = readValues(form, tpl.body);
+  const values = await readValues(form, tpl.body, me);
   const signerName = cleanValue(form.get("f_recipient_name"), 200) || cleanValue(form.get("signer_name"), 200);
   const signerEmail = text(form.get("signer_email")).toLowerCase();
   if (!signerName) return { error: "Enter the signer's legal name." };
@@ -194,7 +196,7 @@ export async function createAgreement(_: ActionState, form: FormData): Promise<A
 }
 
 export async function saveAgreement(_: ActionState, form: FormData): Promise<ActionState> {
-  await requireSignedIn();
+  const me = await requireSignedIn();
   const blocked = writeBlockReason();
   if (blocked) return { error: blocked };
   const id = text(form.get("id"));
@@ -206,7 +208,7 @@ export async function saveAgreement(_: ActionState, form: FormData): Promise<Act
   const t = await templateFor(supabase, text(form.get("template_key")) || r.template_key);
   const tpl = t.approved ?? t.latest;
   if (!tpl) return { error: "Unknown template." };
-  const values = readValues(form, tpl.body);
+  const values = await readValues(form, tpl.body, me);
   const signerName = values.recipient_name || r.signer_name;
   const signerEmail = text(form.get("signer_email")).toLowerCase() || r.signer_email;
   if (!EMAIL_RE.test(signerEmail)) return { error: "Enter a valid email address." };
@@ -280,7 +282,14 @@ async function issueAndSend(supabase: SupabaseClient, me: Me, r: RequestRow, o: 
   const token = newToken();
   const expires = o.mode === "remind" && r.expires_at ? r.expires_at : new Date(Date.now() + o.days * 86400_000).toISOString();
   Object.assign(patch, { token_hash: hashToken(token), expires_at: expires });
-  const { error: upErr } = await supabase.from("contract_requests").update(patch).eq("id", r.id);
+  // Claim it: someone else's send (or a second click) since this page read it
+  // changes updated_at, and then nothing is replaced or sent here.
+  const { data: before } = await admin.from("contract_requests").select("token_hash, expires_at, updated_at").eq("id", r.id).maybeSingle();
+  const busy = "it's already being sent. Refresh to see where it stands.";
+  if (!before || before.updated_at !== r.updated_at) return busy;
+  if (o.mode === "send" && before.token_hash && Date.now() - Date.parse(r.updated_at) < 60_000) return busy;
+  const { data: claimed, error: upErr } = await supabase.from("contract_requests").update(patch).eq("id", r.id).eq("updated_at", r.updated_at).select("id");
+  if (!upErr && !claimed?.length) return busy;
   if (upErr) return upErr.code === "23514" ? `Couldn't send: ${upErr.message}` : "Couldn't prepare the agreement for sending.";
 
   const mail = inviteEmail({ name: r.signer_name, doc: agreement.title,
@@ -291,7 +300,11 @@ async function issueAndSend(supabase: SupabaseClient, me: Me, r: RequestRow, o: 
     section: "documents", templateKey: `contract_${o.mode}`, related: { table: "contract_requests", id: r.id }, sentByName: me.fullName,
     activityKind: `contract.email_${o.mode}`, activitySummary: `${templateName} ${o.mode === "remind" ? "reminder" : "signing link"} emailed to ${r.signer_email}`,
   });
-  if (sent.status !== "sent") return `The email wasn't sent: ${sent.reason}`;
+  if (sent.status !== "sent") {
+    // The signer never got the new link, so the one they already have keeps working.
+    await admin.from("contract_requests").update({ token_hash: before.token_hash, expires_at: before.expires_at }).eq("id", r.id).eq("token_hash", hashToken(token));
+    return `The email wasn't sent: ${sent.reason}${before.token_hash ? " The link they already have still works." : ""}`;
+  }
   const now = new Date().toISOString();
   const next: Record<string, unknown> = o.mode === "remind" ? { reminder_sent_at: now } : { status: "sent", sent_at: now };
   await supabase.from("contract_requests").update(next).eq("id", r.id);

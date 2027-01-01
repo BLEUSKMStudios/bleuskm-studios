@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { hubContext } from "@/lib/hub/data";
 import { navFor } from "@/lib/hub/nav";
+import { ROLE_LABEL, messagesOnly } from "@/lib/hub/roles";
 import { writeBlockReason } from "@/lib/hub/env";
 import { SideNav } from "@/components/hub/SideNav";
 import { ChatLive } from "@/components/chat/ChatLive";
 import { SignOut } from "@/components/chat/SignOut";
-import { ROLE_LABEL, isMessagesOnly } from "@/lib/chat/rules";
 import { Shell } from "@/components/hub/Shell";
 import { ProductionSwitcher } from "@/components/hub/ProductionSwitcher";
 
@@ -15,8 +15,8 @@ export const dynamic = "force-dynamic";
 // to the right step) before anything renders. Each page checks access again.
 export default async function HubLayout({ children }: { children: React.ReactNode }) {
   const { me, grants, productions } = await hubContext();
-  const memberOnly = isMessagesOnly(me.role);
-  const groups = navFor(me.isOwner, grants, memberOnly);
+  const memberOnly = messagesOnly(me.role);
+  const groups = navFor(me.isOwner, grants, me.role);
   const switchable = productions.filter((p) => p.status !== "archived").map((p) => ({ slug: p.slug, title: p.title }));
   const readOnly = writeBlockReason();
   return (
@@ -38,7 +38,7 @@ export default async function HubLayout({ children }: { children: React.ReactNod
             <SideNav groups={groups} />
             <div className="hub-me">
               <p className="hub-me-name">{me.fullName}</p>
-              <p className="small">{me.isOwner || memberOnly ? ROLE_LABEL[me.role as keyof typeof ROLE_LABEL] : me.email}</p>
+              <p className="small">{me.role === "team" ? me.email : ROLE_LABEL[me.role]}</p>
               <SignOut />
             </div>
           </>

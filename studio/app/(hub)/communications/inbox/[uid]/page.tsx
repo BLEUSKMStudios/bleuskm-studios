@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { randomUUID } from "node:crypto";
 import { loadSession } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { dbCheck, hubContext } from "@/lib/hub/data";
@@ -11,6 +10,7 @@ import { contactForEmail, fileInbound } from "@/lib/hub/zoho-send";
 import { NoAccess, PageHead } from "@/components/hub/Page";
 import { LocalTime } from "@/components/hub/LocalTime";
 import { HubForm, Submit } from "@/components/hub/HubForm";
+import { SendId } from "@/components/hub/SendId";
 import { FromSelect, loadSenders } from "@/components/hub/FromSelect";
 
 export default async function InboxMessage({ params }: { params: Promise<{ uid: string }> }) {
@@ -18,7 +18,7 @@ export default async function InboxMessage({ params }: { params: Promise<{ uid: 
   if (!me.isOwner && !(await dbCheck(null, "communications", "view"))) return <NoAccess what="the studio inbox" />;
   if (!zohoConfigured()) return <NoAccess what="the studio inbox (Zoho Mail isn't connected yet)" />;
   const uid = Number((await params).uid);
-  const m = await readMessage(uid);
+  const m = await readMessage(uid, !me.isOwner);
   if (!m) return <NoAccess what="this message" />;
 
   // Filed in Studio OS once, on the sender's timeline when they're a contact.
@@ -32,7 +32,7 @@ export default async function InboxMessage({ params }: { params: Promise<{ uid: 
     me.isOwner ? true : dbCheck(null, "communications", "edit"),
     me.isOwner ? true : dbCheck(null, "contacts", "view"),
     me.isOwner ? true : dbCheck(null, "contacts", "edit"),
-    loadSenders(supabase),
+    loadSenders(supabase, me.isOwner),
     filed.contactId ? supabase.from("contacts").select("id, full_name, category").eq("id", filed.contactId).maybeSingle() : Promise.resolve({ data: null }),
     m.messageId ? supabase.from("comm_messages").select("id, from_address, status, sent_by_name, sent_at, created_at, error").eq("thread_key", m.messageId).eq("direction", "outbound").order("created_at", { ascending: false }).limit(20) : Promise.resolve({ data: [] }),
   ]);
@@ -94,9 +94,9 @@ export default async function InboxMessage({ params }: { params: Promise<{ uid: 
         <section className="panel">
           <h2>Reply</h2>
           {blocked && <p className="msg">{blocked}</p>}
-          <HubForm action={replyToMessage}>
+          <HubForm action={replyToMessage} resetOnDone>
             <input type="hidden" name="uid" value={String(uid)} />
-            <input type="hidden" name="nonce" value={randomUUID()} />
+            <SendId />
             <FromSelect senders={senders} defaultKey={defaultKey} />
             <label className="field wide">
               <span>Message</span>

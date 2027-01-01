@@ -22,7 +22,7 @@ export default async function Templates({ params }: { params: Promise<{ slug: st
       {templates.length === 0 && <p className="small">The standard templates appear when the first casting call is created.</p>}
       {templates.map((t) => (
         <details key={t.id} className="panel">
-          <summary><strong>{t.name}</strong> <span className="small">· {t.subject}{t.sets_status ? ` · sets ${APP_STATUS_LABEL[t.sets_status]}` : ""}</span></summary>
+          <summary><strong>{t.name}</strong> <span className="small">{t.audience !== "both" && ` · ${t.audience}`} · {t.subject}{t.sets_status ? ` · sets ${APP_STATUS_LABEL[t.sets_status]}` : ""}</span></summary>
           {canEdit ? <HubForm action={saveTemplate}><TemplateFields t={t} productionId={p.id} /></HubForm>
             : <div style={{ whiteSpace: "pre-wrap" }}>{t.body}</div>}
         </details>
@@ -48,6 +48,9 @@ function TemplateFields({ t, productionId }: { t?: Template; productionId: strin
           <option value="">Don&apos;t change status</option>
           {APP_STATUSES.map((s) => <option key={s} value={s}>{APP_STATUS_LABEL[s]}</option>)}
         </select>
+      </label>
+      <label className="field"><span>For</span>
+        <select name="audience" defaultValue={t?.audience ?? "both"}><option value="both">Cast and crew applicants</option><option value="cast">Cast applicants</option><option value="crew">Crew applicants</option></select>
       </label>
       <label className="field wide"><span>Subject</span><input name="subject" required maxLength={200} defaultValue={t?.subject ?? ""} /></label>
       <label className="field wide"><span>Message</span><textarea name="body" rows={10} required maxLength={20000} defaultValue={t?.body ?? ""} /></label>

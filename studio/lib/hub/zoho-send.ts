@@ -49,6 +49,12 @@ export async function sendZoho(admin: SupabaseClient, input: ZohoSendInput): Pro
     ? ((await admin.from("contacts").select("id, email_status").eq("id", input.contactId).maybeSingle()).data as { id: string; email_status: string } | null)
     : await contactForEmail(admin, to);
 
+  // The same words to the same person moments ago is a second click, even from a reloaded form.
+  const { data: twin } = await admin.from("comm_messages").select("id")
+    .eq("channel", "zoho").eq("direction", "outbound").eq("to_addresses", to).eq("subject", input.subject.slice(0, 500)).eq("body", input.text.slice(0, 100000))
+    .in("status", ["queued", "sent"]).neq("idempotency_key", input.idempotencyKey).gte("created_at", new Date(Date.now() - 10 * 60_000).toISOString()).limit(1);
+  if (twin?.length) return { status: "skipped", messageId: twin[0].id as string, reason: "This exact email was already sent to them in the last 10 minutes, so it wasn't sent again." };
+
   // 1. Claim the key.
   const row = {
     production_id: input.productionId ?? null,

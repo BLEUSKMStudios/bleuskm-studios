@@ -4,9 +4,10 @@ import type { IdentityRow } from "@/lib/hub/mail-rules";
 
 export type Sender = Pick<IdentityRow, "key" | "address" | "display_name" | "zoho_send_as" | "zoho_kind">;
 
-export async function loadSenders(db: SupabaseClient): Promise<Sender[]> {
+/** studio@ is the owner's own address, so only the owner can send from it. */
+export async function loadSenders(db: SupabaseClient, isOwner: boolean): Promise<Sender[]> {
   const { data } = await db.from("email_identities").select("key, address, display_name, zoho_send_as, zoho_kind").order("address");
-  return (data ?? []) as Sender[];
+  return ((data ?? []) as Sender[]).filter((s) => isOwner || s.key !== "studio");
 }
 
 /** The studio addresses that may be used as From in Zoho; the others are shown but can't be picked. */

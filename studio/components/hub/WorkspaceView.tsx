@@ -8,6 +8,7 @@ import { ModuleView } from "@/components/hub/ModuleView";
 import { CalendarView } from "@/components/hub/views/CalendarView";
 import { CrewView } from "@/components/hub/views/CrewView";
 import { CastingView } from "@/components/hub/views/CastingView";
+import { InquiriesView } from "@/components/hub/views/InquiriesView";
 import { ApplicationsView } from "@/components/hub/views/ApplicationsView";
 
 export type WorkspaceSearch = { tab?: string; production?: string; status?: string; q?: string; call?: string; role?: string; past?: string };
@@ -31,6 +32,8 @@ export async function WorkspaceView({ ws, search }: { ws: Workspace; search: Wor
     body = <CrewView view={tab.view} search={search} listHref={href(tab.key)} />;
   } else if (tab.view?.startsWith("casting-")) {
     body = <CastingView view={tab.view} search={search} listHref={href(tab.key)} />;
+  } else if (tab.view === "inquiries") {
+    body = <InquiriesView search={search} listHref={href(tab.key)} />;
   } else if (tab.view?.startsWith("applications-")) {
     body = <ApplicationsView kind={tab.view === "applications-crew" ? "crew" : "cast"} search={search} listHref={href(tab.key)} />;
   }

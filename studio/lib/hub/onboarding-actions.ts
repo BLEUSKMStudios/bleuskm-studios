@@ -67,6 +67,7 @@ export async function sendOnboarding(_: ActionState, form: FormData): Promise<Ac
   const admin = createAdminClient();
   if (!admin) return { error: "Email isn't set up on this deployment (server key missing)." };
 
+  const sendId = /^[\w-]{8,64}$/.test(text(form.get("send_id"))) ? text(form.get("send_id")) : crypto.randomUUID();
   const token = newToken();
   const { data: pkg, error } = await supabase.from("onboarding_packages").insert({
     production_id: productionId, team_id: opt("team_id"), application_id: opt("application_id"), contact_id: opt("contact_id"),
@@ -83,11 +84,15 @@ export async function sendOnboarding(_: ActionState, form: FormData): Promise<Ac
   const sent = await sendTransactional(admin, {
     identityKey: identity, to: { email, name }, subject,
     body: packageEmail({ name, film: (prod?.title as string) ?? "the production", message, link, count: usable.length, ack: form.get("require_ack") === "on" }),
-    idempotencyKey: `onboarding:${pkg.id}`, contactId: opt("contact_id"), productionId, section: "documents",
+    idempotencyKey: `onboarding:${sendId}`, contactId: opt("contact_id"), productionId, section: "documents",
     templateKey: "onboarding_package", related: { table: "onboarding_packages", id: pkg.id as string }, sentByName: me.fullName,
     activityKind: "onboarding.email", activitySummary: `Onboarding materials emailed to ${email} (${usable.length} documents)`,
   });
-  if (sent.status !== "sent") return { error: `The package was saved but the email wasn't sent: ${sent.reason}` };
+  if (sent.status !== "sent") {
+    // Nobody received this link: close it, so a retry (or a second click) leaves one package only.
+    await supabase.from("onboarding_packages").update({ status: "cancelled", token_hash: null }).eq("id", pkg.id);
+    return sent.status === "skipped" ? { done: "These materials were already sent." } : { error: `The email wasn't sent: ${sent.reason}` };
+  }
   await supabase.from("onboarding_packages").update({ status: "sent", sent_at: new Date().toISOString(), message_id: sent.messageId }).eq("id", pkg.id);
   revalidatePath("/onboarding", "layout");
   redirect(`/onboarding/${pkg.id}?sent=1`);

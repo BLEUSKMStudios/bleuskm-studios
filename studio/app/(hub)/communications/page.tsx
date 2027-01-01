@@ -8,6 +8,9 @@ import { ALIASES } from "@/lib/hub/comms";
 import { commsSendBlockReason } from "@/lib/hub/env";
 import { CAMPAIGN_STATUS } from "@/lib/campaigns/rules";
 import { NoAccess, PageHead } from "@/components/hub/Page";
+import { HubForm, Submit } from "@/components/hub/HubForm";
+import { emailTemplates, type EmailTemplate } from "@/lib/hub/email-templates";
+import { saveEmailTemplate } from "@/lib/hub/team-mail-actions";
 import { LocalTime } from "@/components/hub/LocalTime";
 
 export const metadata = { title: "Communications · BLEUSKM Studio OS" };
@@ -31,6 +34,33 @@ function Missing({ what, vars }: { what: string; vars: string[] }) {
   );
 }
 
+/** Templates kept in Studio OS: the ones people send, and the website confirmations. */
+async function studioTemplates() {
+  const [templates, canEdit] = await Promise.all([emailTemplates(), dbCheck(null, "communications", "edit")]);
+  const fields = (t?: EmailTemplate) => (
+    <>
+      {t && <input type="hidden" name="id" value={t.id} />}
+      <label className="field wide"><span>Name</span><input name="name" required maxLength={200} defaultValue={t?.name} /></label>
+      <label className="field wide"><span>Subject</span><input name="subject" required maxLength={300} defaultValue={t?.subject} /></label>
+      <label className="field wide"><span>Message</span><textarea name="body" rows={12} required maxLength={50000} defaultValue={t?.body} /></label>
+      <div className="wide"><Submit>{t ? "Save template" : "Add template"}</Submit></div>
+    </>
+  );
+  return (
+    <>
+      <h2>Studio OS templates</h2>
+      <p className="small">Chosen when you write a new email or use <Link className="link" href="/communications/team">Email cast &amp; crew</Link>. Studio OS fills {"{{first_name}}, {{full_name}}, {{film}}, {{position}}, {{department}} and {{sender}}"}. Text in [square brackets] must be replaced before an email can go out. Applicant templates are kept per production in <Link className="link" href="/casting?tab=comms">Casting</Link>.</p>
+      {templates.map((t) => (
+        <details key={t.id} className="panel">
+          <summary><strong>{t.name}</strong> <span className="small">· {t.subject}{t.usage === "automatic" ? ` · website confirmation, ${t.auto_send ? "on" : "off (Brevo sends it)"}` : ""}</span></summary>
+          {canEdit ? <HubForm action={saveEmailTemplate}>{fields(t)}</HubForm> : <div style={{ whiteSpace: "pre-wrap" }}>{t.body}</div>}
+        </details>
+      ))}
+      {canEdit && <details className="panel"><summary><strong>Add a template</strong></summary><HubForm action={saveEmailTemplate} resetOnDone>{fields()}</HubForm></details>}
+    </>
+  );
+}
+
 // One place for the studio's email: the Zoho inbox, everything sent from Studio
 // OS, Brevo templates, campaigns and lists, and what each address is for.
 export default async function Communications({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string; sent?: string }> }) {
@@ -50,18 +80,19 @@ export default async function Communications({ searchParams }: { searchParams: P
     if (!studio) content = studioOnly;
     else if (!zohoConfigured()) content = <Missing what="Zoho Mail" vars={["ZOHO_MAIL_USER", "ZOHO_MAIL_APP_PASSWORD"]} />;
     else {
-      const inbox = q ? await searchInbox(q, 50) : await listInbox(40);
+      const inbox = q ? await searchInbox(q, 50, !me.isOwner) : await listInbox(40, !me.isOwner);
       const search = (
         <form className="inline-form" action="/communications" method="get" role="search" style={{ marginBottom: 12 }}>
           <input type="hidden" name="tab" value="inbox" />
           <input name="q" defaultValue={q} placeholder="Search sender, subject or text" aria-label="Search the inbox" maxLength={100} />
           <button className="btn btn-inline btn-quiet" type="submit">Search</button>
           {q && <Link className="link small" href="/communications?tab=inbox">Clear</Link>}
-          <Link className="btn btn-inline" href="/communications/compose" style={{ marginLeft: "auto" }}>New email</Link>
+          <Link className="btn btn-inline btn-quiet" href="/communications/team" style={{ marginLeft: "auto" }}>Email cast &amp; crew</Link>
+          <Link className="btn btn-inline" href="/communications/compose">New email</Link>
         </form>
       );
       content = <>{search}{!inbox.ok ? <p className="msg error" role="alert">{inbox.error}</p>
-        : inbox.items.length === 0 ? <div className="empty-state"><p className="small">{q ? `Nothing in the inbox matches “${q}”.` : "The inbox is empty."}</p></div>
+        : inbox.items.length === 0 ? <div className="empty-state"><p className="small">{q ? `Nothing in the inbox matches “${q}”.` : me.isOwner ? "The inbox is empty." : "No mail to casting@, crew@, films@, newsletter@ or clients@ yet."}</p></div>
         : (
           <ul className="mail-list">
             {inbox.items.map((m) => (
@@ -107,13 +138,17 @@ export default async function Communications({ searchParams }: { searchParams: P
     );
   } else if (!studio) {
     content = tab === "addresses" ? null : studioOnly;
+  } else if (tab === "templates" && !brevoConfigured()) {
+    content = await studioTemplates();
   } else if (tab !== "addresses" && !brevoConfigured()) {
     content = <Missing what="Brevo" vars={["BREVO_KEY"]} />;
   } else if (tab === "templates") {
-    const [t, ev] = await Promise.all([brevoTemplates(), brevoEvents(7)]);
+    const [t, ev, ours] = await Promise.all([brevoTemplates(), brevoEvents(7), studioTemplates()]);
     content = (
       <>
-        <p className="small">Casting and crew email templates are edited per production in <Link className="link" href="/casting">Casting</Link>. These are the Brevo templates used by website forms and automations.</p>
+        {ours}
+        <h2 style={{ marginTop: 28 }}>Brevo templates</h2>
+        <p className="small">Used by the website forms and automations. Edited in Brevo.</p>
         {!t.ok ? <p className="msg error">{t.error}</p> : (
           <div className="table-wrap">
             <table className="table">

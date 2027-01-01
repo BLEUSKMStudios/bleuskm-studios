@@ -125,7 +125,7 @@ test("nav: a person sees only granted sections, never owner pages", () => {
   assert.ok(keys.includes("productions"));
   for (const k of ["crew", "administration", "settings", "activity"]) assert.ok(!keys.includes(k), k);
   assert.ok(keys.includes("communications"), "everyone has Messages");
-  assert.deepEqual(navFor(false, [{ production_id: P1, section_key: "casting", level: "view" }], true).flatMap((g) => g.items.map((i) => i.href)), ["/messages"], "cast, crew and network members see Messages only");
+  assert.deepEqual(navFor(false, [{ production_id: P1, section_key: "casting", level: "view" }], "cast").flatMap((g) => g.items.map((i) => i.href)), ["/messages"], "cast, crew and network members see Messages only");
   assert.ok(!groups.some((g) => g.key === "post"), "empty groups are hidden");
 });
 test("nav: every nav section is a real section", () => {
