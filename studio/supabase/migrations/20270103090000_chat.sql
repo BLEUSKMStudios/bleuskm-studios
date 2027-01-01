@@ -988,6 +988,11 @@ create policy chat_channels_select on public.chat_channels for select to authent
 create policy chat_members_select on public.chat_members for select to authenticated using (private.chat_can_read(channel_id));
 create policy chat_messages_select on public.chat_messages for select to authenticated using (private.chat_can_read(channel_id));
 create policy chat_attachments_select on public.chat_attachments for select to authenticated using (private.chat_can_read(channel_id));
+-- Read only through the functions above, or by the server.
+create policy chat_acks_server_only on public.chat_acks for select to authenticated using (false);
+create policy chat_availability_server_only on public.chat_availability for select to authenticated using (false);
+create policy chat_push_subscriptions_server_only on public.chat_push_subscriptions for select to authenticated using (false);
+create policy chat_push_key_server_only on public.chat_push_key for select to authenticated using (false);
 
 -- ---------------------------------------------------------------------------
 -- Function privileges

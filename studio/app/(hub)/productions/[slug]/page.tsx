@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { isMessagesOnly } from "@/lib/chat/rules";
+import { redirect } from "next/navigation";
 import { loadSession } from "@/lib/auth/session";
 import { enabledSections, hubContext, productionBySlug } from "@/lib/hub/data";
 import { levelIn } from "@/lib/hub/access";
@@ -25,6 +27,7 @@ export default async function ProductionHome({ params }: { params: Promise<{ slu
   const p = await productionBySlug(slug);
   if (!p) return <NoAccess what="this production" />;
   const { me, grants } = await hubContext();
+  if (isMessagesOnly(me.role)) redirect("/messages");
   const { supabase } = await loadSession();
   const [enabled, { data: stageRows }] = await Promise.all([
     enabledSections(p.id),

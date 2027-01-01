@@ -32,7 +32,7 @@ export async function SharePanel({ table, row }: { table: "call_sheets" | "sched
       {channels.length
         ? <ShareForm table={table} id={row.id} ack={table !== "documents"} text={text} key={posts.length}
             channels={channels.map((c) => ({ id: c.id, name: c.production ? `${c.production} · ${c.name}` : c.name }))} />
-        : <p className="small">This production has no channels yet. Set them up in <Link className="link" href="/messages/manage">Messages</Link>.</p>}
+        : <p className="small">This production has no channels yet. Set them up in <Link className="link" href="/messages/channels">Messages</Link>.</p>}
       {posts.length > 0 && (
         <ul className="plain">
           {posts.map((p) => (
