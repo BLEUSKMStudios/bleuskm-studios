@@ -6,7 +6,7 @@ import { HubForm, Submit } from "@/components/hub/HubForm";
 import { PickAll, PickBox, PickedInputs, SelectionProvider } from "@/components/hub/Selection";
 import { bulkUpdate, sendEmails } from "@/lib/hub/casting-actions";
 import { inviteToSelfTape } from "@/lib/hub/selftape-actions";
-import { APP_COLS, castingAccess, callsAndRoles, templatesFor, type Application } from "@/lib/hub/casting-data";
+import { APP_COLS, castingAccess, callsAndRoles, sendableTemplates, templatesFor, type Application } from "@/lib/hub/casting-data";
 import { APP_STATUSES, APP_STATUS_LABEL, CALL_STATUS_LABEL, formatStudioTime, isOneOf } from "@/lib/hub/casting-core";
 
 type Search = { role?: string; status?: string; q?: string; call?: string };
@@ -134,7 +134,7 @@ export default async function CastingHome({ params, searchParams }: { params: Pr
           </section>
           <section className="panel">
             <h2>Email ticked applicants</h2>
-            <BulkEmail productionId={p.id} templates={templates.map((t) => ({ id: t.id, name: t.name }))} />
+            <BulkEmail productionId={p.id} templates={sendableTemplates(templates).map((t) => ({ id: t.id, name: t.audience === "both" ? t.name : `${t.name.replace(/^Crew: /, "")} (${t.audience})` }))} />
           </section>
           <section className="panel">
             <h2>Invite ticked applicants to self-tape</h2>
@@ -192,7 +192,7 @@ function BulkEmail({ productionId, templates }: { productionId: string; template
         </select>
       </label>
       <label className="small"><input type="checkbox" name="apply_status" defaultChecked /> Also move each person to the template's status</label>
-      <p className="small">Each email is personalised (first name, role, film, their next session) and sent from casting@bleuskm.com, or crew@bleuskm.com for crew applicants. Edit wording under Email templates.</p>
+      <p className="small">Each email is personalised (first name, role, film, their next session) and sent from casting@bleuskm.com, or crew@bleuskm.com for crew applicants. Anyone with a missing detail is skipped and named. Edit wording under Email templates.</p>
       <div><Submit busy="Sending…">Send emails</Submit></div>
     </HubForm>
   );

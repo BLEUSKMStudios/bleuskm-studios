@@ -12,7 +12,6 @@ import { diffGrants, readGrid, type Grant } from "./access.ts";
 export type ActionState = { error?: string; done?: string } | undefined;
 
 const text = (v: FormDataEntryValue | null) => (typeof v === "string" ? v.trim() : "");
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const FOREVER = "876000h"; // about 100 years: Supabase's way to block sign-in
 
 async function origin() {
@@ -26,26 +25,6 @@ async function target(id: string) {
   const { supabase } = await loadSession();
   const { data } = await supabase.from("profiles").select("id, email, full_name, is_owner, status").eq("id", id).maybeSingle();
   return data && !data.is_owner ? data : null;
-}
-
-export async function invitePerson(_: ActionState, form: FormData): Promise<ActionState> {
-  { const blocked = writeBlockReason(); if (blocked) return { error: blocked }; }
-  await requireOwner(); // checked on every post: a form can be sent from anywhere
-  const email = text(form.get("email")).toLowerCase();
-  const fullName = text(form.get("full_name"));
-  if (!EMAIL.test(email)) return { error: "Enter a valid email address." };
-  if (!fullName || fullName.length > 120) return { error: "Enter the person's name." };
-  const admin = createAdminClient();
-  if (!admin) return { error: "Studio OS isn't connected to its database." };
-  const { error } = await admin.auth.admin.inviteUserByEmail(email, {
-    data: { full_name: fullName },
-    redirectTo: `${await origin()}/auth/confirm?next=/set-password`,
-  });
-  if (error) {
-    return { error: /already|exists|registered/i.test(error.message) ? "That email already has an account." : "The invitation couldn't be sent. Try again in a minute." };
-  }
-  revalidatePath("/settings/users");
-  return { done: `Invitation sent to ${email}. They start with no access until you grant it.` };
 }
 
 export async function setActive(_: ActionState, form: FormData): Promise<ActionState> {
@@ -65,6 +44,7 @@ export async function setActive(_: ActionState, form: FormData): Promise<ActionS
   const admin = createAdminClient();
   const lock = admin ? await admin.auth.admin.updateUserById(person.id, { ban_duration: active ? "none" : FOREVER }) : null;
   revalidatePath("/settings/users", "layout");
+  revalidatePath("/people");
   const note = lock && !lock.error ? "" : " (The hub refuses them already; the sign-in lock will be retried next time.)";
   return { done: active ? `${person.full_name} can sign in again with their existing access.${note}` : `${person.full_name} is deactivated and can't open the hub.${note}` };
 }

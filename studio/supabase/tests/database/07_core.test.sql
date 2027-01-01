@@ -30,7 +30,7 @@ select is((select string_agg(key, ',' order by key) from public.email_identities
   'Only casting@ and crew@ (already sending live) start as verified Brevo senders');
 select is((select count(*) from public.email_identities where zoho_send_as or zoho_kind <> 'unverified'),
   0::bigint, 'No Zoho identity is assumed: the owner confirms each one');
-select is((select count(*) from public.email_templates where production_id is null), 5::bigint, 'Five confirmation templates exist');
+select is((select count(*) from public.email_templates where production_id is null and usage = 'automatic'), 5::bigint, 'Five confirmation templates exist');
 select is((select count(*) from public.email_templates where auto_send), 0::bigint, 'No confirmation is switched on by default');
 select is((select marketing from public.audiences where key = 'newsletter'), true, 'The newsletter is a marketing audience');
 select is((select marketing from public.audiences where key = 'casting-applicants'), false, 'Applicants are not a marketing audience');

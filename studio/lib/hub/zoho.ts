@@ -3,7 +3,7 @@ import "server-only";
 import { ImapFlow } from "imapflow";
 import { simpleParser } from "mailparser";
 import nodemailer from "nodemailer";
-import { aliasFor } from "./comms.ts";
+import { ALIASES, aliasFor, isSharedMail } from "./comms.ts";
 
 // Zoho Mail: the studio inbox (studio@bleuskm.com, which also receives the
 // crew@, casting@, films@, newsletter@ and clients@ aliases). Read over IMAP
@@ -75,13 +75,31 @@ function imapFailed(e: unknown): InboxResult {
   return { ok: false, error: "The Zoho inbox couldn't be reached. Check the Zoho app password and that IMAP is turned on in Zoho Mail settings." };
 }
 
+const DEPARTMENTS = ALIASES.map((a) => a.email).filter(isSharedMail);
+
+/** Messages by uid, newest first. sharedOnly keeps mail to department addresses only. */
+async function fetchItems(c: ImapFlow, uids: number[], limit: number, sharedOnly: boolean): Promise<InboxItem[]> {
+  const pick = [...uids].sort((a, b) => b - a).slice(0, limit);
+  if (!pick.length) return [];
+  const out: InboxItem[] = [];
+  for await (const m of c.fetch(pick.join(","), { uid: true, envelope: true, flags: true }, { uid: true })) out.push(toItem(m as Envelope));
+  return out.filter((m) => !sharedOnly || isSharedMail(m.to)).sort((a, b) => b.uid - a.uid);
+}
+
+/** Every uid written to a department address (checked again on the message itself). */
+async function sharedUids(c: ImapFlow): Promise<number[]> {
+  const found = await c.search({ or: DEPARTMENTS.map((to) => ({ to })) }, { uid: true });
+  return Array.isArray(found) ? found : [];
+}
+
 /** The latest messages in the inbox, newest first. Reading doesn't mark them read. */
-export async function listInbox(limit = 30): Promise<InboxResult> {
+export async function listInbox(limit: number, sharedOnly: boolean): Promise<InboxResult> {
   if (!config()) return { ok: false, error: "Zoho Mail isn't connected yet." };
   try {
     const items = await withImap(async (c) => {
       const lock = await c.getMailboxLock("INBOX", { readOnly: true });
       try {
+        if (sharedOnly) return await fetchItems(c, await sharedUids(c), limit, true);
         const total = typeof c.mailbox === "object" && c.mailbox ? c.mailbox.exists : 0;
         if (!total) return [];
         const start = Math.max(1, total - limit + 1);
@@ -99,20 +117,18 @@ export async function listInbox(limit = 30): Promise<InboxResult> {
 }
 
 /** Searches the inbox by sender, subject or text (newest first, at most `limit`). */
-export async function searchInbox(query: string, limit = 50): Promise<InboxResult> {
+export async function searchInbox(query: string, limit: number, sharedOnly: boolean): Promise<InboxResult> {
   if (!config()) return { ok: false, error: "Zoho Mail isn't connected yet." };
   const q = query.replace(/[\r\n"\\]/g, " ").trim().slice(0, 100);
-  if (!q) return listInbox(limit);
+  if (!q) return listInbox(limit, sharedOnly);
   try {
     const items = await withImap(async (c) => {
       const lock = await c.getMailboxLock("INBOX", { readOnly: true });
       try {
         const found = await c.search({ or: [{ from: q }, { to: q }, { subject: q }, { body: q }] }, { uid: true });
-        const uids = (Array.isArray(found) ? found : []).sort((a, b) => b - a).slice(0, limit);
-        if (!uids.length) return [];
-        const out: InboxItem[] = [];
-        for await (const m of c.fetch(uids.join(","), { uid: true, envelope: true, flags: true }, { uid: true })) out.push(toItem(m as Envelope));
-        return out.sort((a, b) => b.uid - a.uid);
+        let uids = Array.isArray(found) ? found : [];
+        if (sharedOnly) { const ok = new Set(await sharedUids(c)); uids = uids.filter((u) => ok.has(u)); }
+        return await fetchItems(c, uids, limit, sharedOnly);
       } finally {
         lock.release();
       }
@@ -125,8 +141,8 @@ export async function searchInbox(query: string, limit = 50): Promise<InboxResul
 
 export type FullMessage = { uid: number; from: string; fromEmail: string; to: string; subject: string; date: string | null; text: string; messageId: string | null };
 
-/** One message as plain text (HTML is never rendered). */
-export async function readMessage(uid: number): Promise<FullMessage | null> {
+/** One message as plain text (HTML is never rendered). Null too when it isn't shared and sharedOnly is set. */
+export async function readMessage(uid: number, sharedOnly: boolean): Promise<FullMessage | null> {
   if (!config() || !Number.isInteger(uid) || uid <= 0) return null;
   try {
     return await withImap(async (c) => {
@@ -137,11 +153,13 @@ export async function readMessage(uid: number): Promise<FullMessage | null> {
         const parsed = await simpleParser(m.source);
         const from = parsed.from?.value?.[0];
         const toField = Array.isArray(parsed.to) ? parsed.to : parsed.to ? [parsed.to] : [];
+        const to = toField.flatMap((t) => t.value.map((v) => v.address ?? "")).join(", ");
+        if (sharedOnly && !isSharedMail(to)) return null;
         return {
           uid,
           from: from?.name || from?.address || "Unknown sender",
           fromEmail: (from?.address ?? "").toLowerCase(),
-          to: toField.flatMap((t) => t.value.map((v) => v.address ?? "")).join(", "),
+          to,
           subject: parsed.subject || "(no subject)",
           date: parsed.date ? parsed.date.toISOString() : null,
           text: (parsed.text ?? "").slice(0, 100000),

@@ -12,6 +12,7 @@ import {
   CASTING_FROM, CREW_FROM, cleanUrl, fillTemplate, firstName, formatStudioTime, isCrewCall, isOneOf, studioLocalToIso, type TemplateVars,
 } from "./casting-core.ts";
 import { slugify } from "./labels.ts";
+import { notReady } from "./templates.ts";
 import { deliverToApplicant } from "./casting-mail.ts";
 import { APP_COLS, type Application } from "./casting-data.ts";
 
@@ -255,7 +256,9 @@ export async function saveTemplate(_: ActionState, form: FormData): Promise<Acti
   if (!subject || subject.length > 200) return { error: "Enter a subject (up to 200 characters)." };
   if (!body || body.length > 20000) return { error: "Write the email." };
   if (setsRaw && !isOneOf(APP_STATUSES, setsRaw)) return { error: "Choose a status." };
-  const row = { production_id: productionId, name, subject, body, sets_status: setsRaw || null };
+  const audience = text(form.get("audience")) || "both";
+  if (!["cast", "crew", "both"].includes(audience)) return { error: "Choose who the template is for." };
+  const row = { production_id: productionId, name, subject, body, sets_status: setsRaw || null, audience };
   const { supabase } = await loadSession();
   if (id) {
     if (!isUuid(id)) return { error: "Unknown template." };
@@ -308,9 +311,10 @@ export async function sendEmails(_: ActionState, form: FormData): Promise<Action
   let setsStatus: string | null = null;
   let template: string | null = null;
   if (isUuid(templateId)) {
-    const { data: t } = await supabase.from("casting_templates").select("id, subject, body, sets_status")
+    const { data: t } = await supabase.from("casting_templates").select("id, key, subject, body, sets_status")
       .eq("id", templateId).eq("production_id", productionId).maybeSingle();
     if (!t) return { error: "Unknown template." };
+    if (["selftape_invite", "selftape_reminder"].includes(t.key as string)) return { error: "Use “Invite to self-tape”, so each person gets their own upload link." };
     template = t.id as string;
     subject = subject || (t.subject as string);
     body = body || (t.body as string);
@@ -337,6 +341,8 @@ export async function sendEmails(_: ActionState, form: FormData): Promise<Action
   const failed: string[] = [];
   for (const a of (apps ?? []) as Application[]) {
     const vars = await varsFor(a, ctx);
+    const why = notReady(`${subject}\n${body}`, vars);
+    if (why) { failed.push(`${a.full_name}: ${why}`); continue; }
     const s = fillTemplate(subject, vars).replace(/\s+/g, " ").trim();
     const b = fillTemplate(body, vars);
     const r = await deliverToApplicant(supabase, {

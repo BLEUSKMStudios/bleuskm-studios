@@ -30,3 +30,15 @@ export function quoteOriginal(text: string, from: string, date: string | null): 
   const body = text.split(/\r?\n/).slice(0, 200).map((l) => `> ${l}`).join("\n");
   return `\n\n${head}\n${body}`;
 }
+
+const SHARED = new Set(["casting@bleuskm.com", "crew@bleuskm.com", "films@bleuskm.com", "newsletter@bleuskm.com", "clients@bleuskm.com"]);
+
+/**
+ * Mail written to a department address is shared with staff who have
+ * Communications access. Everything else in the mailbox (password resets,
+ * billing, private letters to studio@) is the owner's. The database applies
+ * the same rule to filed emails.
+ */
+export function isSharedMail(to: string): boolean {
+  return to.toLowerCase().split(/[\s,;<>]+/).some((a) => SHARED.has(a));
+}

@@ -8,6 +8,7 @@ import { sendOnboarding } from "@/lib/hub/onboarding-actions";
 import { writeBlockReason } from "@/lib/hub/env";
 import { NoAccess, PageHead } from "@/components/hub/Page";
 import { HubForm, Submit } from "@/components/hub/HubForm";
+import { SendId } from "@/components/hub/SendId";
 
 export const metadata = { title: "Send materials" };
 
@@ -65,6 +66,7 @@ export default async function NewOnboardingPage({ searchParams }: { searchParams
           <p className="msg warn">This production has no shareable documents with a file or link yet. <Link className="link" href="/documents/new">Add a document</Link> (script, sides, call sheet, guide, location and parking…) first.</p>
         ) : (
           <HubForm action={sendOnboarding} confirm="Send this email now?">
+            <SendId />
             <input type="hidden" name="production_id" value={pre.productionId} />
             {pre.applicationId && <input type="hidden" name="application_id" value={pre.applicationId} />}
             {pre.teamId && <input type="hidden" name="team_id" value={pre.teamId} />}
