@@ -26,7 +26,7 @@ export async function CrewView({ view, search, listHref }: { view: string; searc
     const done = rows.filter((r) => r.onboarding === "complete").length;
     return (
       <>
-        <p className="lead-line">Where each crew member stands: confirmation, agreement, department guide and availability. Open a name to update it.</p>
+        <p className="lead-line">Where each crew member stands: confirmation, agreement, department guide and availability. Open a name to update it, send an agreement or materials, or invite them. <Link className="link" href="/onboarding">See everything sent</Link>.</p>
         {chips}
         {error === "setup" ? <SetupPending what="Crew" /> : error ? <p className="msg error" role="alert">The crew list couldn&apos;t be loaded. Refresh to try again.</p> : (
           <>
@@ -81,7 +81,7 @@ export async function CrewView({ view, search, listHref }: { view: string; searc
             {pids.map((pid) => <li key={pid}><Link className="link" href={`/productions/${slugOf.get(pid)}/casting/templates`}>{titleOf.get(pid)}</Link></li>)}
           </ul>
         )}
-        <p className="small">To email crew applicants, use Applications → Crew applications, then the production&apos;s page to tick people and choose a template.</p>
+        <p className="small">To email crew applicants, use Applications → Crew applications, then the production&apos;s page to tick people and choose a template. To email people already on a production, use <Link className="link" href="/communications/team">Email cast &amp; crew</Link>.</p>
       </section>
       <section className="panel">
         <h2>Recent crew emails</h2>
