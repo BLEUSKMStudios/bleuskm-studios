@@ -33,8 +33,7 @@ export function SideNav({ groups }: { groups: NavGroup[] }) {
     if (href.includes("#")) return false;
     return href === "/" ? here === "/" : here === href || here.startsWith(`${href}/`);
   };
-  // Only the closest match is highlighted (Marketing HQ at /marketing, not
-  // also on /marketing/brand).
+  // Only the closest match is highlighted.
   const best = groups.flatMap((g) => g.items.map((i) => i.href)).filter(matches).sort((a, b) => b.length - a.length)[0];
   const active = (href: string) => href === best;
   return (

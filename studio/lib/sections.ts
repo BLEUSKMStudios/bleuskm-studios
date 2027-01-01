@@ -1,5 +1,7 @@
 // The permission units, mirrored from the `sections` table
-// (supabase/migrations/20261121001000_access_foundation.sql).
+// (supabase/migrations/20261121001000_access_foundation.sql). The table also
+// still lists the retired marketing, business_dev and publicity sections; no
+// page uses them, so they can't be granted here.
 
 export const GRANTABLE_SECTIONS = [
   "casting",
@@ -16,9 +18,6 @@ export const GRANTABLE_SECTIONS = [
   "post",
   "distribution",
   "contacts",
-  "marketing",
-  "business_dev",
-  "publicity",
 ] as const;
 
 export type SectionKey = (typeof GRANTABLE_SECTIONS)[number];
@@ -34,16 +33,10 @@ export const STUDIO_SECTIONS: readonly SectionKey[] = [
   "communications",
   "development",
   "contacts",
-  "marketing",
-  "business_dev",
-  "publicity",
 ];
 
 /** Sections that exist only at Studio level (never per production). */
-export const STUDIO_ONLY_SECTIONS: readonly SectionKey[] = ["contacts", "business_dev"];
-
-/** The Marketing & Publicity sections (granted like any other; never by department). */
-export const MARKETING_SECTIONS: readonly SectionKey[] = ["marketing", "business_dev", "publicity"];
+export const STUDIO_ONLY_SECTIONS: readonly SectionKey[] = ["contacts"];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

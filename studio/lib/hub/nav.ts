@@ -11,8 +11,6 @@ export type NavItem = {
   /** Permission section. null = everyone signed in. */
   section: string | null;
   ownerOnly?: boolean;
-  /** Further sections that also open this item (any one is enough). */
-  alsoSections?: readonly string[];
 };
 export type NavGroup = { key: string; label: string; items: NavItem[] };
 
@@ -59,25 +57,9 @@ export const NAV: readonly NavGroup[] = [
     ],
   },
   {
-    // One group of the same hub (not a separate dashboard). Access comes from
-    // the Marketing, Business Development and Publicity sections.
-    key: "marketing", label: "Marketing & Publicity", items: [
-      { key: "marketing-hq", label: "Marketing HQ", href: "/marketing", section: "marketing", alsoSections: ["business_dev", "publicity"] },
-      { key: "content", label: "Content", href: "/marketing/content", section: "marketing" },
-      { key: "calendar", label: "Content calendar", href: "/marketing/calendar", section: "marketing" },
-      { key: "campaigns", label: "Campaigns", href: "/marketing/campaigns", section: "marketing" },
-      // Director only for now (Row Level Security allows only the owner).
-      { key: "assets", label: "Asset Library", href: "/marketing/assets", section: "marketing", ownerOnly: true },
-      { key: "lab", label: "Idea Bank & Series", href: "/marketing/lab", section: "marketing" },
-      { key: "brand", label: "Brand Intelligence", href: "/marketing/brand", section: "marketing" },
-    ],
-  },
-  {
     key: "operations", label: "Studio Operations", items: [
       { key: "communications", label: "Communications", href: "/communications", section: "communications" },
       { key: "contacts", label: "Contacts", href: "/contacts", section: "contacts" },
-      // The BLEUSKM Collective (AI staff): director only; Row Level Security allows only the owner.
-      { key: "collective", label: "Agent HQ", href: "/collective", section: null, ownerOnly: true },
       { key: "settings", label: "Settings & Administration", href: "/settings", section: null, ownerOnly: true },
     ],
   },
@@ -94,8 +76,6 @@ export const NAV_ALIASES: Record<string, string> = {
   "/notes": "/tracking",
   "/administration": "/settings",
   "/onboarding": "/documents",
-  "/marketing/ideas": "/marketing/lab",
-  "/marketing/series": "/marketing/lab",
 };
 
 /** True when this person holds any grant on the section (any production or Studio level). */
@@ -110,7 +90,7 @@ export function navFor(isOwner: boolean, grants: readonly Grant[]): NavGroup[] {
     items: g.items.filter((i) => {
       if (i.ownerOnly) return isOwner;
       if (i.section === null) return true;
-      return isOwner || [i.section, ...(i.alsoSections ?? [])].some((s) => holdsSection(grants, s));
+      return isOwner || holdsSection(grants, i.section);
     }),
   })).filter((g) => g.items.length > 0);
 }

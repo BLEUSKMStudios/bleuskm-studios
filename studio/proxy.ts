@@ -6,12 +6,11 @@ import { nextAfterSignIn } from "./lib/auth/decide.ts";
 // visitors to the sign-in page. Each page still checks access on the server
 // itself (lib/auth/session.ts); this is only the first gate.
 // /api/integrations/v1 checks its own access token and never uses a session.
-// /api/intake checks its own server secret (the website calls it), and
-// /api/collective/tick checks the cron secret. /upload,
+// /api/intake checks its own server secret (the website calls it). /upload,
 // /sign, /d (materials) and /cs (call sheets) and their APIs are personal
 // links for applicants, signers, cast and crew: each
 // checks its own secret token and shows only that person's invitation.
-const PUBLIC_PATHS = ["/login", "/forgot-password", "/auth/confirm", "/auth/signout", "/robots.txt", "/api/intake", "/api/collective/tick", "/upload", "/api/selftape", "/sign", "/api/sign", "/d", "/cs", "/u"];
+const PUBLIC_PATHS = ["/login", "/forgot-password", "/auth/confirm", "/auth/signout", "/robots.txt", "/api/intake", "/upload", "/api/selftape", "/sign", "/api/sign", "/d", "/cs", "/u"];
 
 const API_PATH = "/api/integrations/v1";
 

@@ -54,6 +54,7 @@ export const SECTION_LABEL: Record<string, string> = {
   post: "Post-Production",
   distribution: "Distribution",
   contacts: "Contacts",
+  // Retired sections: still named in the audit log.
   marketing: "Marketing",
   business_dev: "Business Development",
   publicity: "Publicity",
