@@ -112,7 +112,7 @@ test("checkScope: studio-only, production-only and either", () => {
 // Navigation
 // ---------------------------------------------------------------------------
 test("nav: lifecycle groups in order", () => {
-  assert.deepEqual(NAV.map((g) => g.label), ["Dashboard", "Development", "Pre-Production", "Production", "Post-Production", "Distribution", "Marketing & Publicity", "Studio Operations"]);
+  assert.deepEqual(NAV.map((g) => g.label), ["Dashboard", "Development", "Pre-Production", "Production", "Post-Production", "Distribution", "Studio Operations"]);
 });
 test("nav: the owner sees everything", () => {
   const all = NAV.flatMap((g) => g.items).length;
@@ -139,6 +139,12 @@ test("nav: groupForPath picks the right group", () => {
   assert.equal(groupForPath("/administration"), "operations");
   assert.equal(groupForPath("/settings/users/1"), "operations");
   assert.equal(groupForPath("/nowhere"), null);
+});
+test("nav: the retired Marketing & Publicity and Agent HQ sections are gone", () => {
+  const hrefs = navFor(true, []).flatMap((g) => g.items.map((i) => i.href));
+  assert.ok(!hrefs.some((h) => h.startsWith("/marketing") || h.startsWith("/collective")));
+  for (const s of ["marketing", "business_dev", "publicity"]) assert.ok(!(GRANTABLE_SECTIONS as readonly string[]).includes(s), s);
+  assert.ok(hrefs.includes("/communications"), "Communications stays");
 });
 test("nav: every module page is in the menu", () => {
   const hrefs = new Set(NAV.flatMap((g) => g.items.map((i) => i.href)));
