@@ -87,6 +87,10 @@ export default async function ApplicantPage({ params }: { params: Promise<{ slug
     supabase.from("contract_requests").select("id, template_key, status, expires_at, signed_at, sent_at, created_at").eq("application_id", a.id).order("created_at", { ascending: false }),
     dbCheck(p.id, "documents", "edit"),
   ]);
+  // On the roster: the production office can invite them to Studio OS from here.
+  const { data: member } = me.isOwner || me.role === "coordinator"
+    ? await supabase.from("production_team").select("id").eq("application_id", a.id).neq("status", "released").maybeSingle()
+    : { data: null };
   const { data: packages } = await supabase.from("onboarding_packages").select("id, status, sent_at, acknowledged_at, subject").eq("application_id", a.id).order("created_at", { ascending: false }).limit(20);
 
   return (
@@ -162,7 +166,7 @@ export default async function ApplicantPage({ params }: { params: Promise<{ slug
         <section className="panel">
           <div className="panel-head">
             <h2>Agreement</h2>
-            {canSendAgreement && <span className="row-actions"><Link className="btn btn-inline" href={`/contracts/new?application=${a.id}`}>Send agreement</Link><Link className="btn btn-inline btn-quiet" href={`/onboarding/new?application=${a.id}`}>Send materials</Link></span>}
+            {canSendAgreement && <span className="row-actions"><Link className="btn btn-inline" href={`/contracts/new?application=${a.id}`}>Send agreement</Link><Link className="btn btn-inline btn-quiet" href={`/onboarding/new?application=${a.id}`}>Send materials</Link>{member && <Link className="btn btn-inline btn-quiet" href={`/people/invite?team=${member.id}`}>Invite to Studio OS</Link>}</span>}
           </div>
           {(agreements ?? []).length === 0 && <p className="small">No agreement yet. {["selected", "offered", "cast"].includes(a.status) ? "Ready for one: Send agreement recommends the right template and fills it in." : "Usually sent once someone is selected."}</p>}
           <ul className="plain">
