@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { LIBRARY, templateByKey } from "./library.ts";
 import { fieldsOf, libraryBody, recommendTemplate, type TemplateBody, type Values } from "./render.ts";
 
@@ -140,15 +141,25 @@ export async function prefill(supabase: SupabaseClient, q: { application?: strin
     department: department || (crew === false ? "Cast" : ""),
     shoot_dates: shootDatesFrom((days ?? []) as never[]),
     locations: (locs ?? []).map((l) => [l.name, l.address].filter(Boolean).join(", ")).join("; "),
-    studio_rep_name: me.fullName,
-    studio_rep_title: me.isOwner ? "Owner" : "Producer",
+    ...(await studioRep(me)),
   };
   for (const k of Object.keys(values)) if (!values[k]) delete values[k];
   return { productionId, productionTitle: p.title as string, signerName, signerEmail, applicationId, teamId, contactId, crew, role, recommended, values };
 }
 
+/**
+ * Who represents BLEUSKM Studios on an agreement. Staff prepare and send
+ * agreements for the studio, so the owner stays the named representative;
+ * only the owner can name someone else.
+ */
+export async function studioRep(me: { fullName: string; isOwner: boolean }): Promise<{ studio_rep_name: string; studio_rep_title: string }> {
+  if (me.isOwner) return { studio_rep_name: me.fullName, studio_rep_title: "Owner" };
+  const { data } = (await createAdminClient()?.from("profiles").select("full_name").eq("is_owner", true).maybeSingle()) ?? { data: null };
+  return { studio_rep_name: (data?.full_name as string | undefined) ?? "", studio_rep_title: data ? "Owner" : "" };
+}
+
 /** Fields shown on the prepare form for a template, in a sensible order. */
-export function formFields(key: string, body?: TemplateBody): string[] {
+export function formFields(key: string, body: TemplateBody | undefined, isOwner: boolean): string[] {
   const b = body ?? (templateByKey(key) ? libraryBody(templateByKey(key)!) : null);
   if (!b) return [];
   const used = new Set(fieldsOf(b));
@@ -156,5 +167,5 @@ export function formFields(key: string, body?: TemplateBody): string[] {
   const order = ["recipient_name", "guardian_name", "minor_birthdate", "production_title", "role", "department", "shoot_dates", "locations",
     "property_address", "property_owner", "access_dates", "materials", "equipment_list", "equipment_value", "return_date", "purpose",
     "responsibilities", "permissions", "compensation", "effective_date", "studio_rep_name", "studio_rep_title"];
-  return order.filter((k) => used.has(k));
+  return order.filter((k) => used.has(k) && (isOwner || !k.startsWith("studio_rep_")));
 }

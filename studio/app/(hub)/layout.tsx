@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { hubContext } from "@/lib/hub/data";
 import { navFor } from "@/lib/hub/nav";
+import { ROLE_LABEL } from "@/lib/hub/roles";
 import { writeBlockReason } from "@/lib/hub/env";
 import { SideNav } from "@/components/hub/SideNav";
 import { Shell } from "@/components/hub/Shell";
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 // to the right step) before anything renders. Each page checks access again.
 export default async function HubLayout({ children }: { children: React.ReactNode }) {
   const { me, grants, productions } = await hubContext();
-  const groups = navFor(me.isOwner, grants);
+  const groups = navFor(me.isOwner, grants, me.role);
   const switchable = productions.filter((p) => p.status !== "archived").map((p) => ({ slug: p.slug, title: p.title }));
   const readOnly = writeBlockReason();
   return (
@@ -34,7 +35,7 @@ export default async function HubLayout({ children }: { children: React.ReactNod
             <SideNav groups={groups} />
             <div className="hub-me">
               <p className="hub-me-name">{me.fullName}</p>
-              <p className="small">{me.isOwner ? "Studio owner" : me.email}</p>
+              <p className="small">{me.role === "team" ? me.email : ROLE_LABEL[me.role]}</p>
               <form action="/auth/signout" method="post">
                 <button className="link-button" type="submit">Sign out</button>
               </form>

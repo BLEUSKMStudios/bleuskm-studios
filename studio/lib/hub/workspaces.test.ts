@@ -61,7 +61,7 @@ test("workspaces: the requested tab sets", () => {
   assert.deepEqual(labels("scheduling"), ["calendar", "events", "shoot-days", "call-sheets"]);
   assert.deepEqual(labels("post"), ["editing", "deliverables"]);
   assert.deepEqual(labels("distribution"), ["festivals", "releases"]);
-  assert.deepEqual(labels("applications"), ["cast", "crew"]);
+  assert.deepEqual(labels("applications"), ["cast", "crew", "inquiries"]);
 });
 test("workspaces: an unknown tab falls back to the first", () => {
   const ws = workspaceByKey("scheduling")!;

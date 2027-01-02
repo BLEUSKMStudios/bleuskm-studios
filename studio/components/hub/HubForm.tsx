@@ -10,16 +10,18 @@ const Pending = createContext(false);
 
 /** A form that runs a server action and shows its result above the fields. */
 export function HubForm({
-  action, children, className = "form-grid", confirm, resetOnDone,
+  action, children, className = "form-grid", confirm, resetOnDone, onDone,
 }: {
   action: (s: State, f: FormData) => Promise<State>;
   children: React.ReactNode;
   className?: string;
   confirm?: string;
   resetOnDone?: boolean;
+  onDone?: () => void;
 }) {
   const [state, formAction, pending] = useActionState(async (s: Counted, f: FormData): Promise<Counted> => {
     const r = await action(s, f);
+    if (r?.done) onDone?.();
     return { ...r, n: (s?.n ?? 0) + (r?.done ? 1 : 0) };
   }, undefined);
   // On a long form the result sits above the fields, out of sight of the
@@ -47,11 +49,11 @@ export function HubForm({
   );
 }
 
-export function Submit({ children, busy = "Saving…", quiet }: { children: React.ReactNode; busy?: string; quiet?: boolean }) {
+export function Submit({ children, busy = "Saving…", quiet, disabled }: { children: React.ReactNode; busy?: string; quiet?: boolean; disabled?: boolean }) {
   const status = useFormStatus();
   const pending = useContext(Pending) || status.pending;
   return (
-    <button className={`btn btn-inline${quiet ? " btn-quiet" : ""}`} type="submit" disabled={pending}>
+    <button className={`btn btn-inline${quiet ? " btn-quiet" : ""}`} type="submit" disabled={pending || disabled}>
       {pending ? busy : children}
     </button>
   );

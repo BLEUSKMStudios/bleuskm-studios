@@ -65,7 +65,7 @@ export async function saveModuleRecord(_: ActionState, form: FormData): Promise<
 
 /** Deletes one record. Needs Edit on the record's production (RLS checks too). */
 export async function deleteModuleRecord(_: ActionState, form: FormData): Promise<ActionState> {
-  await requireSignedIn();
+  const me = await requireSignedIn();
   const blocked = writeBlockReason();
   if (blocked) return { error: blocked };
   const def = moduleByKey(text(form.get("module")));
@@ -78,7 +78,7 @@ export async function deleteModuleRecord(_: ActionState, form: FormData): Promis
   if (!(await dbCheck((row.production_id as string | null) ?? null, def.section, "edit"))) return { error: "You don't have Edit access for this." };
   const { data, error } = await supabase.from(def.table).delete().eq("id", id).select("id");
   if (error) return { error: dbError(error.code) };
-  if (!data?.length) return { error: "You can't delete this record." };
+  if (!data?.length) return { error: me.role === "coordinator" ? "Only the studio owner can delete a record someone else added. You can change its status instead." : "You can't delete this record." };
   revalidatePath("/", "layout");
   return { done: "Deleted." };
 }

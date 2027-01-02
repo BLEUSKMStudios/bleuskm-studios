@@ -73,3 +73,19 @@ export function confirmationKey(kind: string): string | null {
     default: return null;
   }
 }
+
+/**
+ * A note left in a template for the writer, such as "[Add the dates here.]".
+ * Returns the first one still there, so an email never goes out with it.
+ */
+export function unfinished(text: string): string | null {
+  return /\[(?:add|insert|write|choose)\b[^\]\n]*\]/i.exec(text)?.[0] ?? null;
+}
+
+/** Why a filled-in email isn't ready to send, or null when it is. */
+export function notReady(text: string, vars: Vars): string | null {
+  const gap = unfinished(text);
+  if (gap) return `replace “${gap}” in the email first`;
+  const none = missing(text, vars);
+  return none.length ? `no value for ${none.map((k) => k.replace(/_/g, " ")).join(", ")}` : null;
+}

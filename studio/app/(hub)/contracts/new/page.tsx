@@ -75,7 +75,7 @@ export default async function NewAgreementPage({ searchParams }: { searchParams:
             {pre.contactId && <input type="hidden" name="contact_id" value={pre.contactId} />}
             <input type="hidden" name="crew" value={pre.crew === null ? "" : pre.crew ? "1" : "0"} />
             <label className="field"><span>Signer&apos;s email <em className="req">*</em></span><input type="email" name="signer_email" defaultValue={pre.signerEmail} required maxLength={254} /></label>
-            {formFields(tpl.key, tpl.body).map((k) => {
+            {formFields(tpl.key, tpl.body, me.isOwner).map((k) => {
               const f = FIELDS[k];
               const req = tpl.body.required.includes(k) || k === "recipient_name";
               return (

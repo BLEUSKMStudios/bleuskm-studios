@@ -13,6 +13,7 @@ import { ActionForm } from "@/components/hub/ActionForm";
 import { LocalTime } from "@/components/hub/LocalTime";
 import { AccessGrid } from "./AccessGrid";
 import { CopyFrom } from "./CopyFrom";
+import { RoleForm } from "./RoleForm";
 
 export const metadata = { title: "Manage access · BLEUSKM Studio OS" };
 
@@ -46,7 +47,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
 
   return (
     <>
-      <PageHead title={person.full_name} lead={<><Link className="link" href="/settings/users">User Access</Link> · {person.email}</>} />
+      <PageHead title={person.full_name} lead={<><Link className="link" href="/people">People &amp; Invitations</Link> · {person.email}</>} />
       <section className="panel">
         <h2>Account</h2>
         <p className="small">
@@ -63,6 +64,10 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
             ? <ActionForm action={resendInvite} fields={{ user_id: id }} label="Send invitation again" busy="Sending…" quiet />
             : <ActionForm action={sendReset} fields={{ user_id: id }} label="Send password reset" busy="Sending…" quiet />)}
         </div>
+      </section>
+      <section className="panel">
+        <h2>Role</h2>
+        <RoleForm key={person.hub_role ?? "team"} userId={id} name={person.full_name} role={person.hub_role ?? "team"} />
       </section>
       <section className="panel">
         <h2>Access</h2>

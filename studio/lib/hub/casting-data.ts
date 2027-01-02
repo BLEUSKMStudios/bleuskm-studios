@@ -33,7 +33,7 @@ export type Session = {
 };
 export type Template = {
   id: string; production_id: string; key: string; name: string; subject: string; body: string;
-  sets_status: AppStatus | null; sort: number;
+  sets_status: AppStatus | null; sort: number; audience: "cast" | "crew" | "both";
 };
 export type Message = {
   id: string; application_id: string; to_email: string; subject: string; body: string;
@@ -46,7 +46,7 @@ export const ROLE_COLS = "id, call_id, production_id, name, role_type, summary, 
 export const APP_COLS = "id, production_id, call_id, role_id, full_name, email, phone, age, location, pronouns, about, availability, source, access_code, status, rating, status_changed_at, submitted_at";
 export const MATERIAL_COLS = "id, application_id, kind, storage_path, url, file_name, mime_type, size_bytes, label, created_at, storage_bucket";
 export const SESSION_COLS = "id, application_id, kind, starts_at, location, meeting_link, status, notes, created_at";
-export const TEMPLATE_COLS = "id, production_id, key, name, subject, body, sets_status, sort";
+export const TEMPLATE_COLS = "id, production_id, key, name, subject, body, sets_status, sort, audience";
 export const MESSAGE_COLS = "id, application_id, to_email, subject, body, status, error, sent_by, sent_at";
 
 export const BUCKET = "casting-materials";
@@ -80,6 +80,11 @@ export async function callsAndRoles(productionId: string) {
     supabase.from("casting_roles").select(ROLE_COLS).eq("production_id", productionId).order("sort").order("name"),
   ]);
   return { calls: (calls ?? []) as CastingCall[], roles: (roles ?? []) as CastingRole[] };
+}
+
+/** Templates a person can choose when emailing applicants of this kind (self-tape links have their own form). */
+export function sendableTemplates(all: Template[], kind?: CallKind): Template[] {
+  return all.filter((t) => !["selftape_invite", "selftape_reminder"].includes(t.key) && (!kind || t.audience === "both" || t.audience === kind));
 }
 
 export async function templatesFor(productionId: string): Promise<Template[]> {

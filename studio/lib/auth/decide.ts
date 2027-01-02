@@ -4,7 +4,8 @@
  */
 export type SessionFacts = {
   signedIn: boolean;
-  profile: { isOwner: boolean; status: "active" | "deactivated" } | null;
+  /** needsAuthenticator: the owner and the coordinator, who see everyone's details. */
+  profile: { needsAuthenticator: boolean; status: "active" | "deactivated" } | null;
   /** The person has a verified authenticator app. */
   hasAuthenticator: boolean;
   /** This session has passed the authenticator check ("aal2"). */
@@ -15,14 +16,14 @@ export type Decision =
   | { kind: "allow" }
   | { kind: "sign-in" } // not signed in
   | { kind: "blocked" } // no profile, or deactivated: sign out and refuse
-  | { kind: "set-up-authenticator" } // owner without an authenticator app
+  | { kind: "set-up-authenticator" } // owner or coordinator without an authenticator app
   | { kind: "verify-authenticator" }; // has one, but this session hasn't used it
 
 export function decide(f: SessionFacts): Decision {
   if (!f.signedIn) return { kind: "sign-in" };
   if (!f.profile || f.profile.status !== "active") return { kind: "blocked" };
   if (f.hasAuthenticator && !f.passedAuthenticator) return { kind: "verify-authenticator" };
-  if (f.profile.isOwner && !f.hasAuthenticator) return { kind: "set-up-authenticator" };
+  if (f.profile.needsAuthenticator && !f.hasAuthenticator) return { kind: "set-up-authenticator" };
   return { kind: "allow" };
 }
 

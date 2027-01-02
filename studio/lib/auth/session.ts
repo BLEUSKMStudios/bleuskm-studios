@@ -3,9 +3,10 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { isHubRole, managesPeople, type AnyRole } from "@/lib/hub/roles";
 import { decide, type Decision } from "./decide.ts";
 
-export type Me = { id: string; email: string; fullName: string; isOwner: boolean };
+export type Me = { id: string; email: string; fullName: string; isOwner: boolean; role: AnyRole };
 
 /**
  * Checks the session with Supabase (never trusting the browser alone) and
@@ -17,20 +18,23 @@ export const loadSession = cache(async function loadSession() {
   const user = userData.user;
   if (!user) return { supabase, me: null, decision: decide({ signedIn: false, profile: null, hasAuthenticator: false, passedAuthenticator: false }) };
 
-  const [{ data: profile }, { data: aal }, { data: factors }] = await Promise.all([
+  const [{ data: profile }, { data: roleRow }, { data: aal }, { data: factors }] = await Promise.all([
     supabase.from("profiles").select("id, email, full_name, is_owner, status").eq("id", user.id).maybeSingle(),
+    // Read on its own, so sign-in keeps working while the roles migration is still pending.
+    supabase.from("profiles").select("hub_role").eq("id", user.id).maybeSingle(),
     supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
     supabase.auth.mfa.listFactors(),
   ]);
 
+  const role: AnyRole = profile?.is_owner ? "owner" : isHubRole(roleRow?.hub_role) ? roleRow.hub_role : "team";
   const decision: Decision = decide({
     signedIn: true,
-    profile: profile ? { isOwner: profile.is_owner, status: profile.status } : null,
+    profile: profile ? { needsAuthenticator: managesPeople(role), status: profile.status } : null,
     hasAuthenticator: (factors?.totp ?? []).some((f) => f.status === "verified"),
     passedAuthenticator: aal?.currentLevel === "aal2",
   });
   const me: Me | null = profile
-    ? { id: profile.id, email: profile.email, fullName: profile.full_name, isOwner: profile.is_owner }
+    ? { id: profile.id, email: profile.email, fullName: profile.full_name, isOwner: profile.is_owner, role }
     : null;
   return { supabase, me, decision };
 });
@@ -56,6 +60,16 @@ export async function requireSignedIn(): Promise<Me> {
 export async function requireOwner(): Promise<Me> {
   const me = await requireSignedIn();
   if (!me.isOwner) {
+    const { notFound } = await import("next/navigation");
+    notFound();
+  }
+  return me;
+}
+
+/** The owner and the production coordinator: inviting people and production members. */
+export async function requirePeopleManager(): Promise<Me> {
+  const me = await requireSignedIn();
+  if (!managesPeople(me.role)) {
     const { notFound } = await import("next/navigation");
     notFound();
   }

@@ -3,6 +3,7 @@
 // with the database again.
 
 import type { Grant } from "./access.ts";
+import { managesPeople, type AnyRole } from "./roles.ts";
 
 export type NavItem = {
   key: string;
@@ -11,6 +12,8 @@ export type NavItem = {
   /** Permission section. null = everyone signed in. */
   section: string | null;
   ownerOnly?: boolean;
+  /** Owner and production coordinator. */
+  peopleManagers?: boolean;
 };
 export type NavGroup = { key: string; label: string; items: NavItem[] };
 
@@ -60,6 +63,7 @@ export const NAV: readonly NavGroup[] = [
     key: "operations", label: "Studio Operations", items: [
       { key: "communications", label: "Communications", href: "/communications", section: "communications" },
       { key: "contacts", label: "Contacts", href: "/contacts", section: "contacts" },
+      { key: "people", label: "People & Invitations", href: "/people", section: null, peopleManagers: true },
       { key: "settings", label: "Settings & Administration", href: "/settings", section: null, ownerOnly: true },
     ],
   },
@@ -84,11 +88,12 @@ export function holdsSection(grants: readonly Grant[], section: string): boolean
 }
 
 /** The menu for one person: items they may open, and only groups with items. */
-export function navFor(isOwner: boolean, grants: readonly Grant[]): NavGroup[] {
+export function navFor(isOwner: boolean, grants: readonly Grant[], role: AnyRole = isOwner ? "owner" : "team"): NavGroup[] {
   return NAV.map((g) => ({
     ...g,
     items: g.items.filter((i) => {
       if (i.ownerOnly) return isOwner;
+      if (i.peopleManagers) return managesPeople(role);
       if (i.section === null) return true;
       return isOwner || holdsSection(grants, i.section);
     }),

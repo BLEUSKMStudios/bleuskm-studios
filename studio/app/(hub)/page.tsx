@@ -40,19 +40,7 @@ export default async function Dashboard() {
   const ro = writeBlockReason();
   if (ro) alerts.push({ tone: "info", text: ro });
 
-  return (
-    <>
-      <PageHead title={`Welcome, ${me.fullName.split(" ")[0]}`} lead={`Studio overview · ${formatDay(today)}`}>
-        {me.isOwner && <Link className="btn btn-inline" href="/productions/new">New production</Link>}
-      </PageHead>
-
-      <div className="stats">
-        <div className="stat"><span className="stat-n">{active.length}</span><span className="stat-l">Active productions</span></div>
-        <div className="stat"><span className="stat-n">{deadlines.filter((d) => !d.overdue).length}</span><span className="stat-l">Dates in the next 45 days</span></div>
-        <div className="stat"><span className="stat-n">{deadlines.filter((d) => d.overdue).length}</span><span className="stat-l">Overdue</span></div>
-        <div className="stat"><span className="stat-n">{alerts.length}</span><span className="stat-l">Notifications</span></div>
-      </div>
-
+  const projects = (
       <section className="panel" id="productions" aria-labelledby="h-productions">
         <div className="panel-head"><h2 id="h-productions">Active productions</h2><Link className="link small" href="/productions">All projects</Link></div>
         {active.length === 0 ? (
@@ -73,7 +61,8 @@ export default async function Dashboard() {
           </div>
         )}
       </section>
-
+  );
+  const work = (
       <div className="split">
         <section className="panel" id="deadlines" aria-labelledby="h-deadlines">
           <h2 id="h-deadlines">Upcoming deadlines</h2>
@@ -92,7 +81,7 @@ export default async function Dashboard() {
         </section>
 
         <section className="panel" id="notifications" aria-labelledby="h-notifications">
-          <h2 id="h-notifications">Notifications</h2>
+          <h2 id="h-notifications">{me.role === "coordinator" ? "Your to-do list" : "Notifications"}</h2>
           {alerts.length === 0 ? (
             <div className="empty-state"><p className="small">You're all caught up.</p></div>
           ) : (
@@ -104,6 +93,22 @@ export default async function Dashboard() {
           )}
         </section>
       </div>
+  );
+
+  return (
+    <>
+      <PageHead title={`Welcome, ${me.fullName.split(" ")[0]}`} lead={`Studio overview · ${formatDay(today)}`}>
+        {me.isOwner && <Link className="btn btn-inline" href="/productions/new">New production</Link>}
+      </PageHead>
+
+      <div className="stats">
+        <div className="stat"><span className="stat-n">{active.length}</span><span className="stat-l">Active productions</span></div>
+        <div className="stat"><span className="stat-n">{deadlines.filter((d) => !d.overdue).length}</span><span className="stat-l">Dates in the next 45 days</span></div>
+        <div className="stat"><span className="stat-n">{deadlines.filter((d) => d.overdue).length}</span><span className="stat-l">Overdue</span></div>
+        <div className="stat"><span className="stat-n">{alerts.length}</span><span className="stat-l">Notifications</span></div>
+      </div>
+
+      {me.role === "coordinator" ? <>{work}{projects}</> : <>{projects}{work}</>}
 
       {me.isOwner && (
         <section className="panel" id="activity" aria-labelledby="h-activity">

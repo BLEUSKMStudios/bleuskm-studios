@@ -15,7 +15,7 @@ export default async function MfaSetupPage() {
   return (
     <AuthCard
       title="Set up two-step sign-in"
-      lead="The owner account needs an authenticator app, such as Google Authenticator, Microsoft Authenticator or 1Password."
+      lead="Your account opens private production records, so it needs an authenticator app, such as Google Authenticator, Microsoft Authenticator or 1Password."
     >
       <EnrollAuthenticator />
     </AuthCard>
