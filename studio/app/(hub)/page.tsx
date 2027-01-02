@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { messagesOnly } from "@/lib/hub/roles";
 import { loadSession } from "@/lib/auth/session";
 import { hubContext } from "@/lib/hub/data";
 import { notices, upcomingDeadlines } from "@/lib/hub/dashboard";
@@ -13,6 +15,7 @@ export const metadata = { title: "Dashboard · BLEUSKM Studio OS" };
 
 export default async function Dashboard() {
   const { me, productions } = await hubContext();
+  if (messagesOnly(me.role)) redirect("/messages"); // cast, crew and network members
   const active = productions.filter((p) => p.status !== "archived");
   const today = studioToday();
   const [deadlines, alerts] = await Promise.all([upcomingDeadlines(), notices()]);

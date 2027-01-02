@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { NavBadge } from "@/components/chat/NavBadge";
 import { groupForPath, NAV_ALIASES, type NavGroup } from "@/lib/hub/nav";
 
 const KEY = "studio-os-nav";
@@ -21,7 +22,7 @@ export function SideNav({ groups }: { groups: NavGroup[] }) {
   const current = groupForPath(path);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   useEffect(() => setOpen(readSaved()), []);
-  const isOpen = (k: string) => open[k] ?? (k === current || k === "dashboard");
+  const isOpen = (k: string) => open[k] ?? (k === current || k === "dashboard" || groups.length === 1);
   const toggle = (k: string) => {
     const next = { ...open, [k]: !isOpen(k) };
     setOpen(next);
@@ -43,13 +44,13 @@ export function SideNav({ groups }: { groups: NavGroup[] }) {
         return (
           <div key={g.key} className={`nav-group${g.key === current ? " has-current" : ""}`}>
             <button type="button" className="nav-group-head" aria-expanded={expanded} aria-controls={`nav-${g.key}`} onClick={() => toggle(g.key)}>
-              <span>{g.label}</span>
+              <span>{g.label}{!expanded && g.items.some((i) => i.key === "communications") && <NavBadge />}</span>
               <svg aria-hidden="true" viewBox="0 0 12 12" width="12" height="12"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
             <ul id={`nav-${g.key}`} hidden={!expanded}>
               {g.items.map((i) => (
                 <li key={i.key}>
-                  <Link href={i.href} className={active(i.href) ? "active" : undefined} aria-current={active(i.href) ? "page" : undefined}>{i.label}</Link>
+                  <Link href={i.href} className={active(i.href) ? "active" : undefined} aria-current={active(i.href) ? "page" : undefined}>{i.label}{i.key === "communications" && <NavBadge />}</Link>
                 </li>
               ))}
             </ul>

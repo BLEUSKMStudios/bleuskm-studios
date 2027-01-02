@@ -390,3 +390,10 @@ fieldset.field legend { padding: 0 6px; font-size: 13px; }
 .progress > div { height: 100%; background: var(--gold); transition: width 0.2s linear; }
 @media (prefers-reduced-motion: reduce) { .progress > div { transition: none; } }
 .empty-state ul { display: inline-block; text-align: left; margin: 4px auto 8px; padding-left: 18px; }
+
+/* Unread messages in the menu */
+.hub-nav .badge { display: inline-block; margin-left: 8px; }
+.badge { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--gold); color: var(--gold-ink); font-size: 12px; font-weight: 600; letter-spacing: 0; text-align: center; line-height: 18px; }
+.menu-btn { position: relative; }
+.badge-dot { position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; border-radius: 50%; background: var(--gold); border: 2px solid var(--bg); }
+@media (max-width: 1023.98px) { .hub-top { padding-top: env(safe-area-inset-top); } }

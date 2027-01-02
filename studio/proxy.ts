@@ -10,7 +10,7 @@ import { nextAfterSignIn } from "./lib/auth/decide.ts";
 // /sign, /d (materials) and /cs (call sheets), /join (invitations) and their APIs are personal
 // links for applicants, signers, cast, crew and invited people: each
 // checks its own secret token and shows only that person's invitation.
-const PUBLIC_PATHS = ["/login", "/forgot-password", "/auth/confirm", "/auth/signout", "/robots.txt", "/api/intake", "/upload", "/api/selftape", "/sign", "/api/sign", "/d", "/cs", "/u", "/join"];
+const PUBLIC_PATHS = ["/login", "/forgot-password", "/auth/confirm", "/auth/signout", "/robots.txt", "/api/intake", "/upload", "/api/selftape", "/sign", "/api/sign", "/d", "/cs", "/u", "/join", "/sw.js", "/manifest.webmanifest", "/icons", "/offline.html"];
 
 const API_PATH = "/api/integrations/v1";
 

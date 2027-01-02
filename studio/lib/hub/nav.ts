@@ -3,7 +3,7 @@
 // with the database again.
 
 import type { Grant } from "./access.ts";
-import { managesPeople, type AnyRole } from "./roles.ts";
+import { managesPeople, messagesOnly, type AnyRole } from "./roles.ts";
 
 export type NavItem = {
   key: string;
@@ -61,7 +61,8 @@ export const NAV: readonly NavGroup[] = [
   },
   {
     key: "operations", label: "Studio Operations", items: [
-      { key: "communications", label: "Communications", href: "/communications", section: "communications" },
+      // Opens Messages (everyone); the email tabs inside need Communications access.
+      { key: "communications", label: "Communications", href: "/messages", section: null },
       { key: "contacts", label: "Contacts", href: "/contacts", section: "contacts" },
       { key: "people", label: "People & Invitations", href: "/people", section: null, peopleManagers: true },
       { key: "settings", label: "Settings & Administration", href: "/settings", section: null, ownerOnly: true },
@@ -71,6 +72,7 @@ export const NAV: readonly NavGroup[] = [
 
 /** Pages that live inside another menu entry (internal tabs), for highlighting it. */
 export const NAV_ALIASES: Record<string, string> = {
+  "/communications": "/messages",
   "/shoot-schedule": "/scheduling",
   "/call-sheets": "/scheduling",
   "/editing": "/post",
@@ -92,6 +94,7 @@ export function navFor(isOwner: boolean, grants: readonly Grant[], role: AnyRole
   return NAV.map((g) => ({
     ...g,
     items: g.items.filter((i) => {
+      if (messagesOnly(role)) return i.key === "communications"; // cast, crew and network members
       if (i.ownerOnly) return isOwner;
       if (i.peopleManagers) return managesPeople(role);
       if (i.section === null) return true;

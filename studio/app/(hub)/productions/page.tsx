@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { messagesOnly } from "@/lib/hub/roles";
+import { redirect } from "next/navigation";
 import { hubContext } from "@/lib/hub/data";
 import { PageHead } from "@/components/hub/Page";
 import { ProductionTable } from "@/components/hub/ProductionTable";
@@ -7,6 +9,7 @@ export const metadata = { title: "Projects · BLEUSKM Studio OS" };
 
 export default async function ProductionsPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
   const { me, productions } = await hubContext();
+  if (messagesOnly(me.role)) redirect("/messages");
   const showArchived = (await searchParams).show === "archived";
   const list = productions.filter((p) => (p.status === "archived") === showArchived);
   const archivedCount = productions.filter((p) => p.status === "archived").length;

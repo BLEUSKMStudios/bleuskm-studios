@@ -5,7 +5,10 @@ async function signOut(request: NextRequest) {
   const supabase = await createServerSupabase();
   // A banned (deactivated) account can't sign out on the server, so clear
   // this browser's session cookies in that case too.
-  const { error } = await supabase.auth.signOut();
+  // Signing out here leaves the person's other devices (their phone) signed in;
+  // a blocked account is signed out everywhere.
+  const blocked = request.nextUrl.searchParams.get("reason") === "blocked";
+  const { error } = await supabase.auth.signOut({ scope: blocked ? "global" : "local" });
   if (error) await supabase.auth.signOut({ scope: "local" });
   const to = request.nextUrl.clone();
   to.pathname = "/login";
